@@ -319,6 +319,59 @@ ALTER SEQUENCE transaction_id_seq_5600_134 START WITH 1;
 ALTER SEQUENCE transaction_id_seq_5600_136 START WITH 1;
 ALTER SEQUENCE transaction_id_seq_5600_144 START WITH 1;
 
+create sequence public.transaction_id_seq_5500_100 start with 1;
+alter sequence public.transaction_id_seq_5500_100 owner to postgres;
+create sequence public.transaction_id_seq_5500_101 start with 1;
+alter sequence public.transaction_id_seq_5500_101 owner to postgres;
+create sequence public.transaction_id_seq_5500_102 start with 1;
+alter sequence public.transaction_id_seq_5500_102 owner to postgres;
+create sequence public.transaction_id_seq_5500_103 start with 1;
+alter sequence public.transaction_id_seq_5500_103 owner to postgres;
+create sequence public.transaction_id_seq_5500_105 start with 1;
+alter sequence public.transaction_id_seq_5500_105 owner to postgres;
+create sequence public.transaction_id_seq_5500_109 start with 1;
+alter sequence public.transaction_id_seq_5500_109 owner to postgres;
+create sequence public.transaction_id_seq_5500_110 start with 1;
+alter sequence public.transaction_id_seq_5500_110 owner to postgres;
+create sequence public.transaction_id_seq_5500_126 start with 1;
+alter sequence public.transaction_id_seq_5500_126 owner to postgres;
+create sequence public.transaction_id_seq_5500_127 start with 1;
+alter sequence public.transaction_id_seq_5500_127 owner to postgres;
+create sequence public.transaction_id_seq_5500_128 start with 1;
+alter sequence public.transaction_id_seq_5500_128 owner to postgres;
+create sequence public.transaction_id_seq_5500_1006 start with 1;
+alter sequence public.transaction_id_seq_5500_1006 owner to postgres;
+create sequence public.transaction_id_seq_5500_1017 start with 1;
+alter sequence public.transaction_id_seq_5500_1017 owner to postgres;
+create sequence public.transaction_id_seq_5500_1018 start with 1;
+alter sequence public.transaction_id_seq_5500_1018 owner to postgres;
+create sequence public.transaction_id_seq_5500_1019 start with 1;
+alter sequence public.transaction_id_seq_5500_1019 owner to postgres;
+
+create sequence public.transaction_id_seq_5500_112 start with 1;
+alter sequence public.transaction_id_seq_5500_112 owner to postgres;
+create sequence public.transaction_id_seq_5500_114 start with 1;
+alter sequence public.transaction_id_seq_5500_114 owner to postgres;
+create sequence public.transaction_id_seq_5500_122 start with 1;
+alter sequence public.transaction_id_seq_5500_122 owner to postgres;
+create sequence public.transaction_id_seq_5500_112 start with 1;
+alter sequence public.transaction_id_seq_5500_112 owner to postgres;
+create sequence public.transaction_id_seq_5500_112 start with 1;
+alter sequence public.transaction_id_seq_5500_112 owner to postgres;
+
+
+ALTER SEQUENCE transaction_id_seq_5500_112 START WITH 1;
+ALTER SEQUENCE transaction_id_seq_5500_114 START WITH 1;
+ALTER SEQUENCE transaction_id_seq_5500_122 START WITH 1;
+ALTER SEQUENCE transaction_id_seq_5500_134 START WITH 1;
+ALTER SEQUENCE transaction_id_seq_5500_136 START WITH 1;
+ALTER SEQUENCE transaction_id_seq_5500_144 START WITH 1;
+
+create sequence public.details_compta_id_seq_5500 start with 9741;
+alter sequence public.details_compta_id_seq_5500 owner to postgres;
+create sequence public.transaction_log_id_seq_5500 start with 357;
+create sequence public.journal_id_seq_5500 start with 22304;
+
 
 
 

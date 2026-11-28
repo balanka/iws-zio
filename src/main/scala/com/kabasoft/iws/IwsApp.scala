@@ -5,7 +5,9 @@ import com.kabasoft.iws.config.AppConfig
 import com.kabasoft.iws.resources.AppResources
 import zio.interop.catz.*
 import cats.effect.std.Console
-import natchez.Trace.Implicits.noop
+
+import org.typelevel.otel4s.trace.TracerProvider
+import org.typelevel.otel4s.metrics.MeterProvider
 import com.kabasoft.iws.config.appConfig
 import com.kabasoft.iws.api.AccountEndpoint.AccountRoutes
 import com.kabasoft.iws.api.ArticleEndpoint.articleRoutes
@@ -50,9 +52,10 @@ import java.time.Clock
 import java.util
 import scala.annotation.nowarn
 import scala.language.postfixOps
+given TracerProvider[Task] = TracerProvider.noop
 import com.kabasoft.iws.api.{AccountCombinedPage, AccountHtmlEndpoint, AccountListPage, AccountPage, ArticleCombinedPage, ArticleHtmlEndpoint, ArticlePage, AssetCombinedPage, AssetHtmlEndpoint, BusinessPartnerCombinedPage, BusinessPartnerHtmlEndpoint, CompanyCombinedPage, CompanyHtmlEndpoint, ContactCombinedPage, ContactHtmlEndpoint, FinancialsCombinedPage, FinancialsHtmlEndpoint, FmoduleCombinedPage, FmoduleHtmlEndpoint, FormLists, MasterfileCombinedPage, MasterfileHtmlEndpoint, PartnerHtmlEndpoint, PartnerPage, PermissionCombinedPage, PermissionHtmlEndpoint, StoreCombinedPage, StoreHtmlEndpoint, TransactionCombinedPage, TransactionHtmlEndpoint, UserCombinedPage, UserHtmlEndpoint, VatCombinedPage, VatHtmlEndpoint}
 object IwsApp extends ZIOAppDefault {
-
+  
   implicit val clock: Clock = Clock.systemUTC
   val env: util.Map[String, String] = System.getenv()
   val api_hostName_env: String = env.get("IWS_API_HOST")
@@ -87,7 +90,7 @@ object IwsApp extends ZIOAppDefault {
     val appResourcesL: ZLayer[AppConfig, Throwable, AppResources] = ZLayer.scoped(
       for
         config <- ZIO.service[AppConfig]
-        res    <- AppResources.make(config).toScopedZIO
+        res <- AppResources.make(config.postgreSQL).toScopedZIO
       yield res
     )
     ZIO.logInfo(s"Starting http server") *>
