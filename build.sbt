@@ -1,3 +1,4 @@
+import sbtcompat.PluginCompat._
 val zioVersion                 = "2.1.27"
 val zioHttpVersion             = "3.11.6"
 val zioJsonVersion             = "1.0.0"
@@ -10,21 +11,19 @@ val postgresql                 = "42.7.7"
 val JwtCoreVersion             = "9.1.1"
 val zioSchemaVersion           = "1.8.7"
 val zioSchemaJsonVersion       = "1.8.7"
-val skunkVersion              = "0.6.5"
-//val skunkVersion              = "2.0.0-RC2"
+//val skunkVersion              = "1.0.0"
+val skunkVersion              = "2.0.0-RC3"
 val zioPreludeVersion         = "1.0.0-RC48"
 val zioInteropCatsVersion = "23.1.0.13"
 val catsVersion           = "2.13.0"
 val catsEffectVersion     = "3.7.0"
 
+
 ThisBuild / resolvers +=
   "Sonatype OSS Snapshots" at "https://oss.sonatype.org/content/repositories/snapshots"
 ThisBuild / scalacOptions ++= Seq("-Wunused:all","-Xmax-inlines",  "128")
 maintainer := "batexy@gmail.com"
-//dockerBaseImage := "openjdk:26-rc-slim"//"openjdk:26-ea-slim"
-dockerBaseImage := "eclipse-temurin:25.0.2_10-jre-alpine-3.21"
-//dockerBaseImage := "eclipse-temurin:24-jre-alpine"
-//Docker / dockerBaseImage := "eclipse-temurin:24-jre-alpine"
+dockerBaseImage := "eclipse-temurin:27.0.1.1_4-jre-noble"
 jlinkIgnoreMissingDependency := JlinkIgnore.everything
 dockerEntrypoint := Seq("/opt/docker/jre/bin/java", "-jar", "/opt/docker/lib/iws-api.jar")
 
@@ -53,14 +52,13 @@ lazy val root = (project in file("."))
   .settings(
     Docker / packageName := "iws-api",
     Compile / mainClass := Some("com.kabasoft.iws.IwsApp"),
-    //dockerEnvVars ++= Map(("BUILDPLATFORM", "linux/amd64")),
     inThisBuild(
       List(
         name         := "iws-api",
         organization := "KABA Soft GmbH",
         version := sys.props.getOrElse("app.version",
-          sys.env.getOrElse("APP_VERSION", "4.0.5")),
-         scalaVersion := "3.10.0"
+          sys.env.getOrElse("APP_VERSION", "4.3.1")),
+         scalaVersion := "3.10.1"
       )
     ),
     name           := "iws-api",
@@ -70,7 +68,7 @@ lazy val root = (project in file("."))
       libraryDependencies ++= Seq(
       "dev.zio"           %% "zio"                 % zioVersion,
       "dev.zio"           %% "zio-streams"         % zioVersion,
-      "dev.zio"           %% "zio-http"            % zioHttpVersion exclude("io.netty", "netty-pkitesting"),
+      ("dev.zio" %% "zio-http" % zioHttpVersion).exclude("io.netty" % "netty-pkitesting"),
       "dev.zio"           %% "zio-schema"          % zioSchemaVersion,
       "dev.zio"           %% "zio-schema-json"      % zioSchemaJsonVersion,
       "dev.zio"           %% "zio-config"           % zioConfigVersion,
@@ -112,7 +110,8 @@ nativeImageOptions ++= Seq(
   "--initialize-at-run-time=io.netty,com.zaxxer",
   "-J-Xmx4g"
 )
-nativeImageOutput := baseDirectory.value / "target" / "native-image" / "iws-api"
+//nativeImageOutput := toArtifactPath(baseDirectory.value / "target" / "native-image" / "iws-api")
+
 
 
 

@@ -1,21 +1,35 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-# Use first argument as version, default to 2.5.0 if not provided
 VERSION=${1:-2.5.0}
-JAR_NAME="iws-zio-assembly-${VERSION}.jar"
-
 echo "Building version ${VERSION}"
+PLATFORM=${2:-amd64}
+case "$PLATFORM" in
+  amd64|arm64) ;;
+  *) echo "ERROR: unsupported PLATFORM '$PLATFORM' (use amd64 or arm64)" >&2; exit 1 ;;
+esac
+echo "Building  for the platform ${PLATFORM}"
+# Build the fat JAR
+sbt "; set version := \"${VERSION}\" ; assembly"
 
-# Build the fat JAR (ensure sbt uses the same version)
-sbt "set version := \"${VERSION}\"" assembly
+# Resolve the actual assembly output path
+JAR_PATH=$(find target -name "iws-api-assembly-${VERSION}.jar" -type f | head -1)
+if [[ -z "$JAR_PATH" || ! -f "$JAR_PATH" ]]; then
+  echo "ERROR: could not resolve assembly output path" >&2
+  exit 1
+fi
 
-# Copy the JAR to the project root as app.jar
-cp "target/scala-3.8.3/${JAR_NAME}" app.jar
+cp "$JAR_PATH" app.jar
+echo "Copied $JAR_PATH -> app.jar"
 
-# Build Docker image with the version tag
-docker build -t "iws-api:${VERSION}" .
+# JVM image (optional, if you still want it)
 
-# Tag Docker image with the version tag
-docker image tag "iws-api:${VERSION}" "bateka/iws-api:${VERSION}"
-echo "Done: iws-api:${VERSION}"
+[[ -f Dockerfile.native-distroless ]] || { echo "ERROR: Dockerfile.native-distroless not found" >&2; exit 1; }
+
+# Native distroless image (amd64)
+docker buildx build --builder iws-build --no-cache \
+  -f Dockerfile.native-distroless \
+  --platform="linux/${PLATFORM}" \
+  -t "bateka/iws-api:${VERSION}-native-${PLATFORM}-distroless" --load .
+
+echo "Done: iws-api:${VERSION} and bateka/iws-api:${VERSION}-native-${PLATFORM}-distroless"

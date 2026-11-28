@@ -1,12 +1,12 @@
 # ---- Builder stage ----
-FROM ghcr.io/graalvm/native-image-community:24 AS builder
-
+#FROM ghcr.io/graalvm/native-image-community:24 AS builder
+FROM ghcr.io/graalvm/native-image-community:25i6-25.0.5.1-ol9-20261124  AS builder
 # BuildKit sets this automatically from --platform
 ARG TARGETARCH
 
 WORKDIR /app
 
-COPY target/scala-3.10.0/iws-api-assembly-*.jar ./iws-api.jar
+COPY app.jar ./iws-api.jar
 COPY graal/ ./graal/
 
 RUN native-image \

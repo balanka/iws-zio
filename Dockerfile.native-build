@@ -3,7 +3,7 @@ FROM ghcr.io/graalvm/native-image-community:24 AS builder
 
 WORKDIR /app
 
-COPY target/scala-3.9.0/iws-api-assembly-*.jar ./iws-api.jar
+COPY target/scala-3.9.1/iws-api-assembly-*.jar ./iws-api.jar
 COPY graal/ ./graal/
 
 RUN native-image \
