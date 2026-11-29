@@ -7,7 +7,6 @@ import zio.interop.catz.*
 import cats.effect.std.Console
 
 import org.typelevel.otel4s.trace.TracerProvider
-import org.typelevel.otel4s.metrics.MeterProvider
 import com.kabasoft.iws.config.appConfig
 import com.kabasoft.iws.api.AccountEndpoint.AccountRoutes
 import com.kabasoft.iws.api.ArticleEndpoint.articleRoutes

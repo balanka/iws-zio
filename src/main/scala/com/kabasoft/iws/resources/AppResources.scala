@@ -2,7 +2,7 @@ package com.kabasoft.iws.resources
 
 import org.typelevel.otel4s.trace.TracerProvider
 import org.typelevel.otel4s.metrics.MeterProvider
-import cats.effect.kernel.{Resource, Temporal}
+import cats.effect.kernel.Resource
 import cats.effect.std.Console
 import fs2.io.net.Network
 import skunk.Session
@@ -12,7 +12,7 @@ import zio.interop.catz.asyncInstance
 
 case class AppResources(postgres: Resource[Task, Session[Task]])
 object AppResources:
-  def make(c: PostgreSQLConfig)(using TracerProvider[Task], Console[Task]): Resource[Task, AppResources] =
+  def make(c: PostgreSQLConfig)(using  Console[Task]): Resource[Task, AppResources] =
     mkPostgreSqlResource(c).map(pool => AppResources(pool))
 
   def mkPostgreSqlResource(c: PostgreSQLConfig)(using Console[Task])
