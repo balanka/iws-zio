@@ -14,16 +14,16 @@ object HtmxCss:
       |      --grid-input-height: 26px;
       |      --grid-textarea-min: 34px;
       |      --card-pad:          8px 10px;
-      |      --card-title-size:   15px;
+      |      --card-title-size:   13px;
       |      --card-title-mb:     6px;
       |      --table-cell-pad:    2px 6px;
-      |      --table-font:        12px;
+      |      --table-font:        11px;
       |      --toolbar-gap:       6px;
       |      --pager-gap:         8px;
       |      --pager-mt:          4px;
       |      --btn-height:        24px;
       |      --btn-pad:           0 10px;
-      |      --btn-font:          12px;
+      |      --btn-font:          10px;
       |      --wrapper-spacing:   0.5rem;
       |      --wrapper-pad:       0.75rem;
       |    }
@@ -59,13 +59,13 @@ object HtmxCss:
       |      --card-title-size:   17px;
       |      --card-title-mb:     10px;
       |      --table-cell-pad:    4px 8px;
-      |      --table-font:        13px;
+      |      --table-font:        10px;
       |      --toolbar-gap:       8px;
       |      --pager-gap:         12px;
       |      --pager-mt:          8px;
       |      --btn-height:        28px;
       |      --btn-pad:           0 12px;
-      |      --btn-font:          13px;
+      |      --btn-font:          9px;
       |      --wrapper-spacing:   0.75rem;
       |      --wrapper-pad:       1rem;
       |    }
@@ -458,6 +458,7 @@ object HtmxCss:
       |    .htmx-subgrid tfoot .currency-suffix {
       |      white-space: nowrap;
       |    }
+      |
       |    .transaction-form .htmx-subgrid tfoot .subgrid-foot-row > td {
       |      background: #f6f1fd;
       |      border-top-color: #cdb8ec;
@@ -467,13 +468,32 @@ object HtmxCss:
       |      border-top-color: #f0d3a0;
       |    }
       |
+      |   /* Lines grid — scroll horizontally, don't widen the page */
+      |
+      |   .subgrid-block .htmx-subgrid,
+      |   .subgrid-block table {
+      |       width: 100%;
+      |       min-width: 0;
+      |       table-layout: fixed;
+      |       box-sizing: border-box;
+      |   }
+      |
+      |   .subgrid-block table th,
+      |   .subgrid-block table td {
+      |     overflow: hidden;
+      |     text-overflow: ellipsis;
+      |   }
       |    /* Sub-grid block */
-      |    .subgrid-block {
-      |      grid-column: 1 / -1;
-      |      margin-top: 8px;
-      |      padding-top: 8px;
-      |      border-top: 1px solid #e5e7eb;
-      |    }
+      |   .subgrid-block {
+      |     grid-column: 1 / -1;
+      |     margin-top: 8px;
+      |     padding-top: 8px;
+      |     border-top: 1px solid #e5e7eb;
+      |     max-width: 100%;
+      |     min-width: 0;
+      |     overflow-x: auto;
+      |     box-sizing: border-box;
+      |   }
       |    .form-subgrid {
       |      margin-top: 12px;
       |      padding-top: 10px;
@@ -486,6 +506,41 @@ object HtmxCss:
       |      color: #555;
       |      font-size: var(--grid-label-size);
       |    }
+      |
+      |     .subgrid-block .htmx-subgrid,
+      |     .subgrid-block table {
+      |         width: 100%;
+      |         min-width: 900px;   /* lets the table be wider than the parent, then scroll */
+      |         table-layout: auto;
+      |         box-sizing: border-box;
+      |     }
+      |
+      |.subgrid-block table th,
+      |.subgrid-block table td {
+      |  overflow: hidden;
+      |  text-overflow: ellipsis;
+      |}
+      |
+      |    #transaction-combined-htmx-mount,
+      |   #transaction-combined-htmx-mount .htmx-page-wrapper,
+      |   #transaction-combined-htmx-mount .daisy-card,
+      |   #transaction-combined-htmx-mount .daisy-card-body,
+      |   #transaction-combined-htmx-mount .daisy-card-content,
+      |   #transaction-form,
+      |   #transaction-form .collapsible-section,
+      |   #financials-combined-htmx-mount,
+      |   #financials-combined-htmx-mount .htmx-page-wrapper,
+      |   #financials-combined-htmx-mount .daisy-card,
+      |   #financials-combined-htmx-mount .daisy-card-body,
+      |   #financials-combined-htmx-mount .daisy-card-content,
+      |   #financials-form,
+      |   #financials-form .collapsible-section {
+      |     max-width: 100% !important;
+      |     min-width: 0 !important;
+      |     overflow: hidden !important;
+      |     box-sizing: border-box !important;
+      |   }
+      |
       |    table.htmx-table-fixed th.subgrid-actions {
       |      width: calc(var(--btn-height) + 8px);
       |      text-align: center;
@@ -687,17 +742,68 @@ object HtmxCss:
       |    .article-form .collapsible-summary:hover { background: #c3e6cb; }
       |    .article-form .collapsible-content { background: #eaf7ee; }
       |
-      |    .transaction-form .collapsible-section {
-      |      border-color: #cdb8ec;
-      |      box-shadow: 0 1px 2px rgba(90, 50, 140, 0.05);
-      |    }
-      |    .transaction-form .collapsible-summary {
-      |      background: linear-gradient(135deg, #ece2fa 0%, #e0d0f7 100%);
-      |      color: #4a2b7a;
-      |    }
-      |    .transaction-form .collapsible-summary:hover {
-      |      background: linear-gradient(135deg, #e0d0f7 0%, #d4bef4 100%);
-      |    }
+      |/* ==========================================
+      |   Account form — layout + tint
+      |   ========================================== */
+      |
+      |/* Every ancestor respects the viewport width */
+      |#account-combined-htmx-mount,
+      |#account-combined-htmx-mount > div,
+      |#account-combined-htmx-mount .htmx-page-wrapper,
+      |#account-combined-htmx-mount .daisy-card,
+      |#account-combined-htmx-mount .daisy-card-body,
+      |#account-combined-htmx-mount .daisy-card-content,
+      |#account-combined-htmx-mount .container,
+      |#account-form,
+      |#account-form .collapsible-section {
+      |  max-width: 100% !important;
+      |  min-width: 0 !important;
+      |  overflow: hidden !important;
+      |  box-sizing: border-box !important;
+      |}
+      |
+      |/* The grid: columns must be able to shrink */
+      |.account-form .collapsible-content {
+      |  display: grid !important;
+      |  grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) !important;
+      |  width: 100% !important;
+      |  max-width: 100% !important;
+      |  overflow: hidden !important;
+      |  box-sizing: border-box !important;
+      |}
+      |
+      |.account-form .collapsible-content > * {
+      |  min-width: 0 !important;
+      |}
+      |
+      |.account-form .collapsible-content select {
+      |  min-width: 0 !important;
+      |  max-width: 100% !important;
+      |  width: 100% !important;
+      |}
+      |
+      |/* Tint — must come after the layout rules */
+      |.account-form .collapsible-section {
+      |  border-color: #c3e6cb !important;
+      |  box-shadow: 0 1px 2px rgba(140, 100, 0, 0.05);
+      |}
+      |
+      |.account-form .collapsible-summary {
+      |  background: #d4edda !important;
+      |  color: #2d5a3d !important;
+      |}
+      |
+      |.account-form .collapsible-summary:hover {
+      |  background: #c3e6cb !important;
+      |}
+      |
+      |.account-form .collapsible-content {
+      |  background: #eaf7ee !important;
+      |}
+      |
+      |   .transaction-form .collapsible-section {border-color: #cdb8ec; box-shadow: 0 1px 2px rgba(90, 50, 140, 0.05);}
+      |   .transaction-form .collapsible-summary {background: linear-gradient(135deg, #ece2fa 0%, #e0d0f7 100%);color: #4a2b7a;}
+      |   .transaction-form .collapsible-summary:hover {background: linear-gradient(135deg, #e0d0f7 0%, #d4bef4 100%);}
       |    .transaction-form .collapsible-content { background: #f6f1fd; }
       |    .transaction-form .htmx-subgrid input[type="number"] {
       |      text-align: right;
@@ -705,8 +811,7 @@ object HtmxCss:
       |      -moz-appearance: textfield;
       |    }
       |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-outer-spin-button,
-      |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-inner-spin-button {
-      |      -webkit-appearance: none;
+      |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-inner-spin-button {-webkit-appearance: none;
       |      margin: 0;
       |    }
       |    .transaction-form .htmx-subgrid input[type="date"] {
@@ -727,7 +832,4 @@ object HtmxCss:
       |    }
       |    .financials-form .collapsible-content { background: #fef8ec; }
       |
-      |    /* Print-only foot-text block — hidden on screen */
-      |    .print-foot-block { display: none; }
-      |    .print-foot-grid { display: none; }
       |""".stripMargin

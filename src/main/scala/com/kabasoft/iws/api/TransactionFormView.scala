@@ -279,7 +279,6 @@ object TransactionFormView:
       cardId  = "transaction-card-title",
       company = t.company
     )
-    
     s"""
        |<form id="$formId" class="$formClass"
        |      hx-put="/html/transaction"
@@ -287,9 +286,9 @@ object TransactionFormView:
        |      hx-on:change="$titleUpdate"
        |      hx-on::after-request="if(event.detail.requestConfig.verb === 'put' && event.detail.successful){ var c=document.getElementById('$formId-fmodule'); if(c) htmx.trigger(c,'change'); }">
        |
-       |  ${HtmxFields.hiddenField("id",      t.id.toString)}
+       |  ${HtmxFields.hiddenField("id", t.id.toString)}
        |  ${HtmxFields.hiddenField("company", t.company)}
-       |  ${HtmxFields.hiddenField("mode",    mode)}
+       |  ${HtmxFields.hiddenField("mode", mode)}
        |  ${HtmxFields.hiddenField("record_modelid", t.modelid.toString)}
        |
        |  $headerSection

@@ -22,30 +22,30 @@ object MasterfileCombinedPage:
       val formHtml = MasterfileFormView.render(
         Masterfile(id = "", modelid = modelid, company = company))
       val listHtml = MasterfileListView.render(page, modelid, company, "")
-
-      s"""
-         |<div class="container mx-auto max-w-5xl">
-         |  <div class="htmx-page-wrapper">
-         |
-         |    ${HtmxToolbar.render("masterfile", modelid, company)}
-         |
-         |    <div id="masterfile-form-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">
-         |          <div id="masterfile-form">$formHtml</div>
-         |        </div>
-         |      </div>
-         |    </div>
-         |
-         |    <div id="masterfile-list-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">$listHtml</div>
-         |      </div>
-         |    </div>
-         |
-         |  </div>
-         |</div>
-         |""".stripMargin
+      Html.getX("masterfile", modelid, company, formHtml, listHtml)
+//      s"""
+//         |<div class="container mx-auto max-w-5xl">
+//         |  <div class="htmx-page-wrapper">
+//         |
+//         |    ${HtmxToolbar.render("masterfile", modelid, company)}
+//         |
+//         |    <div id="masterfile-form-card" class="daisy-card bg-base-100 shadow-sm">
+//         |      <div class="daisy-card-body compact">
+//         |        <div class="daisy-card-content">
+//         |          <div id="masterfile-form">$formHtml</div>
+//         |        </div>
+//         |      </div>
+//         |    </div>
+//         |
+//         |    <div id="masterfile-list-card" class="daisy-card bg-base-100 shadow-sm">
+//         |      <div class="daisy-card-body compact">
+//         |        <div class="daisy-card-content">$listHtml</div>
+//         |      </div>
+//         |    </div>
+//         |
+//         |  </div>
+//         |</div>
+//         |""".stripMargin
     }
 
   private def render(modelid: Int, company: String, title: String)

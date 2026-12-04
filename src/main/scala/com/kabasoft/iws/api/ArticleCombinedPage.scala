@@ -50,30 +50,7 @@ object ArticleCombinedPage:
         rowMode  = HtmxTable.RowMode.Fetch("#article-form"),
         detailFn = a => s"/html/article/${a.id}/${a.modelid}/${a.company}"
       )
-
-      s"""
-         |<div class="container mx-auto max-w-5xl">
-         |  <div class="htmx-page-wrapper">
-         |
-         |    ${HtmxToolbar.render(prefix, ModelId.ARTICLE.modelid, company)}
-         |
-         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">
-         |          $formHtml
-         |        </div>
-         |      </div>
-         |    </div>
-         |
-         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">$listHtml</div>
-         |      </div>
-         |    </div>
-         |
-         |  </div>
-         |</div>
-         |""".stripMargin
+      Html.getX(prefix, ModelId.ARTICLE.modelid, company, formHtml, listHtml)
     }
 
   private def render(company: String): ZIO[Repos, Nothing, Response] =

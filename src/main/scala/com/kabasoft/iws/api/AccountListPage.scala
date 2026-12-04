@@ -15,14 +15,12 @@ object AccountListPage:
           .map { all =>
             val sorted = all.sortBy(_.id)
             val slice  = sorted.take(50)
-            val table = AccountListView.render(
+            val table  = AccountListView.render(
               HtmxTable.Page(slice, 0, 50, sorted.size.toLong),
               company,
               ""
             )
-            HtmxResponse.html(
-              HtmxPage.render("Accounts", table)
-            )
+            HtmxResponse.html(HtmxPage.render("Accounts", table))
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }

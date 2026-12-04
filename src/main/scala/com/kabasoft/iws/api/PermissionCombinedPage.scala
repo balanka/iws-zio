@@ -26,30 +26,31 @@ object PermissionCombinedPage:
         page, company, "",
         rowMode  = HtmxTable.RowMode.Fetch("#permission-form"),
         detailFn = p => s"/html/permission/${p.id}/${p.modelid}/${p.company}")
-
-      s"""
-         |<div class="container mx-auto max-w-5xl">
-         |  <div class="htmx-page-wrapper">
-         |
-         |    ${HtmxToolbar.render(prefix, ModelId.PERMISSION.modelid, company)}
-         |
-         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">
-         |          <div id="$prefix-form">$formHtml</div>
-         |        </div>
-         |      </div>
-         |    </div>
-         |
-         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">$listHtml</div>
-         |      </div>
-         |    </div>
-         |
-         |  </div>
-         |</div>
-         |""".stripMargin
+        Html.getX(prefix, ModelId.PERMISSION.modelid, company, formHtml, listHtml)
+//
+//      s"""
+//         |<div class="container mx-auto max-w-5xl">
+//         |  <div class="htmx-page-wrapper">
+//         |
+//         |    ${HtmxToolbar.render(prefix, ModelId.PERMISSION.modelid, company)}
+//         |
+//         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
+//         |      <div class="daisy-card-body compact">
+//         |        <div class="daisy-card-content">
+//         |          <div id="$prefix-form">$formHtml</div>
+//         |        </div>
+//         |      </div>
+//         |    </div>
+//         |
+//         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
+//         |      <div class="daisy-card-body compact">
+//         |        <div class="daisy-card-content">$listHtml</div>
+//         |      </div>
+//         |    </div>
+//         |
+//         |  </div>
+//         |</div>
+//         |""".stripMargin
     }
 
   private def render(company: String): ZIO[PermissionRepository, Nothing, Response] =

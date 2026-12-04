@@ -17,7 +17,7 @@ object FinancialsListView:
       filter = HtmxTable.FilterKind.Text,  resizable = true),
     HtmxTable.Column("costcenter", "Cost center", Some("50px"),
       filter = HtmxTable.FilterKind.Text, resizable = true),
-    HtmxTable.Column("text",       "Text",        Some("260px"),
+    HtmxTable.Column("text",       "Text",        Some("100px"),
       filter    = HtmxTable.FilterKind.Text, resizable = true),
     HtmxTable.Column("total",      "Total",       Some("140px"),
       filter = HtmxTable.FilterKind.Number, resizable = true),

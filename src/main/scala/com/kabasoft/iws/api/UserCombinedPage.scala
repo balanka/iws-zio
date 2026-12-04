@@ -29,39 +29,40 @@ object UserCombinedPage:
         page, company, "",
         rowMode  = HtmxTable.RowMode.Fetch("#user-form"),
         detailFn = u => s"/html/user/${u.id}/${u.modelid}/${u.company}")
+        Html.getX(prefix, ModelId.USER.modelid, company, formHtml, listHtml)
 
-      s"""
-         |<div class="container mx-auto max-w-5xl">
-         |  <div class="htmx-page-wrapper">
-         |
-         |    ${HtmxToolbar.render(prefix, ModelId.USER.modelid, company)}
-         |
-         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-header-row">
-         |          <h2 class="daisy-card-title" id="$prefix-card-title">User</h2>
-         |          <button type="button" class="daisy-btn btn-ghost daisy-btn-xs"
-         |                  data-toggle="#$prefix-form-card"
-         |                  data-label-show="Show" data-label-hide="Hide">
-         |            <span class="toggle-arrow">▾</span>
-         |            <span class="toggle-daisy-label">Hide</span>
-         |          </button>
-         |        </div>
-         |        <div class="daisy-card-content">
-         |          <div id="$prefix-form">$formHtml</div>
-         |        </div>
-         |      </div>
-         |    </div>
-         |
-         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">$listHtml</div>
-         |      </div>
-         |    </div>
-         |
-         |  </div>
-         |</div>
-         |""".stripMargin
+//      s"""
+//         |<div class="container mx-auto max-w-5xl">
+//         |  <div class="htmx-page-wrapper">
+//         |
+//         |    ${HtmxToolbar.render(prefix, ModelId.USER.modelid, company)}
+//         |
+//         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
+//         |      <div class="daisy-card-body compact">
+//         |        <div class="daisy-card-header-row">
+//         |          <h2 class="daisy-card-title" id="$prefix-card-title">User</h2>
+//         |          <button type="button" class="daisy-btn btn-ghost daisy-btn-xs"
+//         |                  data-toggle="#$prefix-form-card"
+//         |                  data-label-show="Show" data-label-hide="Hide">
+//         |            <span class="toggle-arrow">▾</span>
+//         |            <span class="toggle-daisy-label">Hide</span>
+//         |          </button>
+//         |        </div>
+//         |        <div class="daisy-card-content">
+//         |          <div id="$prefix-form">$formHtml</div>
+//         |        </div>
+//         |      </div>
+//         |    </div>
+//         |
+//         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
+//         |      <div class="daisy-card-body compact">
+//         |        <div class="daisy-card-content">$listHtml</div>
+//         |      </div>
+//         |    </div>
+//         |
+//         |  </div>
+//         |</div>
+//         |""".stripMargin
     }
 
   private def render(company: String): ZIO[UserRepository, Nothing, Response] =

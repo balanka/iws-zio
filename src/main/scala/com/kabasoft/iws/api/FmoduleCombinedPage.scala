@@ -36,30 +36,7 @@ object FmoduleCombinedPage:
         page, company, "",
         rowMode  = HtmxTable.RowMode.Fetch("#fmodule-form"),
         detailFn = m => s"/html/fmodule/${m.id}/${m.modelid}/${m.company}")
-
-      s"""
-         |<div class="container mx-auto max-w-5xl">
-         |  <div class="htmx-page-wrapper">
-         |
-         |    ${HtmxToolbar.render(prefix, ModelId.FMODULE.modelid, company)}
-         |
-         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">
-         |          <div id="$prefix-form">$formHtml</div>
-         |        </div>
-         |      </div>
-         |    </div>
-         |
-         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">$listHtml</div>
-         |      </div>
-         |    </div>
-         |
-         |  </div>
-         |</div>
-         |""".stripMargin
+        Html.getX(prefix, ModelId.FMODULE.modelid, company, formHtml, listHtml)
     }
 
   private def render(company: String): ZIO[Repos, Nothing, Response] =

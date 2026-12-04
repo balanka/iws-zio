@@ -766,13 +766,13 @@ object HtmxPage:
       |  })();
       |</script>
       |""".stripMargin
-
+//  <title>${Html.esc(title)}</title>
   def render(title: String, formHtml: String): String =
     s"""<!doctype html>
        |<html lang="en" data-theme="light">
        |<head>
        |  <meta charset="utf-8" />
-       |  <title>${Html.esc(title)}</title>
+
        |  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
        |  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
        |  <script src="https://unpkg.com/htmx.org@2.0.4"></script>

@@ -11,11 +11,11 @@ object AccountPage:
     Method.GET / "account-htmx" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         HtmxEndpoint.loadPage(
-          "Account", id, modelid, company,
-          load   = (id, modelid, company) => AccountRepository.getById((id, modelid, company)),
+          "AccountX", id, modelid, company,
+          load = (id, modelid, company) => AccountRepository.getById((id, modelid, company)),
           render = (acc: Account) =>
             AccountRepository.all((ModelId.ACCOUNT.modelid, acc.company))
-              .map(all => AccountFormView.render(acc, all))
+              .map(all => AccountFormView.render(acc, all, mode = "view"))
         )
       }
 

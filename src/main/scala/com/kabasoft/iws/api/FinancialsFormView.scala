@@ -18,11 +18,11 @@ object FinancialsFormView:
         options    = accountOptions,
         optionData = accountOptionData,
         resizable  = true),
-      HtmxSubGrid.Column("accountName",  "Acc name", "",
+      HtmxSubGrid.Column("accountName",  "Acc name", "w-40",
         kind     = HtmxSubGrid.CellKind.Text,
         readonly = true,
         hidden   = true),
-      HtmxSubGrid.Column("side",         "Side",     "",
+      HtmxSubGrid.Column("side",         "Side",     "w-40",
         kind    = HtmxSubGrid.CellKind.Select,
         options = List("false" -> "Debit", "true" -> "Credit"),
         hidden  = true),
@@ -31,7 +31,7 @@ object FinancialsFormView:
         options    = accountOptions,
         optionData = accountOptionData,
         resizable  = true),
-      HtmxSubGrid.Column("oaccountName", "Oacc name", "",
+      HtmxSubGrid.Column("oaccountName", "Oacc name", "w-40",
         kind     = HtmxSubGrid.CellKind.Text,
         readonly = true,
         hidden   = true),
@@ -41,7 +41,7 @@ object FinancialsFormView:
       HtmxSubGrid.Column("duedate",      "Due date", "w-32",
         kind      = HtmxSubGrid.CellKind.Date,
         resizable = true, printHidden = true),
-      HtmxSubGrid.Column("text",         "Text",     "",
+      HtmxSubGrid.Column("text",         "Text",     "w-100",
         resizable = true)
     )
 
@@ -143,6 +143,13 @@ object FinancialsFormView:
           extraClass = "copy-from-select"
         )
 
+    val linesBlock =
+      s"""
+         |<div class="subgrid-block">
+         |  $lineGrid
+         |</div>
+         |""".stripMargin
+
     // ── Header section ─────────────────────────────────────────────────
     val headerSection = HtmxCollapsible.section(
       title   = title,
@@ -197,14 +204,10 @@ object FinancialsFormView:
            |
            |<label class="label print-foot-daisy-label" for="$formId-text">Text</label>
            |<textarea id="$formId-text" name="text" class="daisy-textarea span-value">${Html.esc(t.text)}</textarea>
+           |$linesBlock
            |""".stripMargin)
 
-    val linesBlock =
-      s"""
-         |<div class="subgrid-block">
-         |  $lineGrid
-         |</div>
-         |""".stripMargin
+
 
     val footTextPrintBlock =
       s"""
@@ -237,7 +240,7 @@ object FinancialsFormView:
        |  ${HtmxFields.hiddenField("record_modelid", t.modelid.toString)}
        |
        |  $headerSection
-       |  $linesBlock
+
        |  $footTextPrintBlock
        |</form>
        |""".stripMargin

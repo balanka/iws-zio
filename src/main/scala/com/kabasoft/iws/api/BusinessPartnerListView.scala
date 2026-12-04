@@ -5,14 +5,14 @@ import com.kabasoft.iws.domain.BusinessPartner
 object BusinessPartnerListView:
 
   private val columns = List(
-    HtmxTable.Column("id",    "Id",    Some("100px"), resizable = true),
+    HtmxTable.Column("id",    "Id",    Some("40px"), resizable = true),
     HtmxTable.Column("name",  "Name", Some("50px"), resizable = true),
     HtmxTable.Column("city",  "City", Some("50px"), resizable = true),
     HtmxTable.Column("phone", "Phone", Some("50px"), resizable = true),
     HtmxTable.Column("email", "Email", Some("50px"), resizable = true),
     HtmxTable.Column("account", "Account", Some("50px"), resizable = true),
     HtmxTable.Column("oaccount", "OAccount", Some("50px"), resizable = true),
-    HtmxTable.Column("vat", "Vat", Some("50px"), resizable = true),
+    HtmxTable.Column("vat", "Vat", Some("20px"), resizable = true),
   )
 
   def render(

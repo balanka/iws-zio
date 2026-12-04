@@ -8,3 +8,28 @@ object Html:
       .replace(">", "&gt;")
       .replace("\"", "&quot;")
       .replace("'", "&#39;")
+
+  def getX(prefix: String, modelid: Int, company: String, formHtml: String, listHtml: String): String =
+    s"""
+       |<div class="container mx-auto max-w-5xl">
+       |  <div class="htmx-page-wrapper">
+       |
+       |    ${HtmxToolbar.render(prefix, modelid, company)}
+       |
+       |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
+       |      <div class="daisy-card-body compact">
+       |        <div class="daisy-card-content">
+       |          $formHtml
+       |        </div>
+       |      </div>
+       |    </div>
+       |
+       |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
+       |      <div class="daisy-card-body compact">
+       |        <div class="daisy-card-content">$listHtml</div>
+       |      </div>
+       |    </div>
+       |
+       |  </div>
+       |</div>
+       |""".stripMargin

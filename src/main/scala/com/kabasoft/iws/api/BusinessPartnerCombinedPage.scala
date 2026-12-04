@@ -33,30 +33,7 @@ object BusinessPartnerCombinedPage:
       val formHtml = BusinessPartnerFormView.render(
         PartnerKind.blank(kind, company), accs, vats, contacts, banks, kind, mode = "view")
       val listHtml = BusinessPartnerListView.render(page, company, "", kind)
-
-      s"""
-         |<div class="container mx-auto max-w-5xl">
-         |  <div class="htmx-page-wrapper">
-         |
-         |    ${HtmxToolbar.render(prefix, kind.modelid, company)}
-         |
-         |    <div id="$prefix-form-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">
-         |          $formHtml
-         |        </div>
-         |      </div>
-         |    </div>
-         |
-         |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
-         |      <div class="daisy-card-body compact">
-         |        <div class="daisy-card-content">$listHtml</div>
-         |      </div>
-         |    </div>
-         |
-         |  </div>
-         |</div>
-         |""".stripMargin
+      Html.getX(prefix, kind.modelid, company, formHtml, listHtml)
     }
 
   private def render(kind: PartnerKind, company: String): ZIO[Repos, Nothing, Response] =

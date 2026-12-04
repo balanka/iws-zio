@@ -52,7 +52,13 @@ import java.util
 import scala.annotation.nowarn
 import scala.language.postfixOps
 given TracerProvider[Task] = TracerProvider.noop
-import com.kabasoft.iws.api.{AccountCombinedPage, AccountHtmlEndpoint, AccountListPage, AccountPage, ArticleCombinedPage, ArticleHtmlEndpoint, ArticlePage, AssetCombinedPage, AssetHtmlEndpoint, BusinessPartnerCombinedPage, BusinessPartnerHtmlEndpoint, CompanyCombinedPage, CompanyHtmlEndpoint, ContactCombinedPage, ContactHtmlEndpoint, FinancialsCombinedPage, FinancialsHtmlEndpoint, FmoduleCombinedPage, FmoduleHtmlEndpoint, FormLists, MasterfileCombinedPage, MasterfileHtmlEndpoint, PartnerHtmlEndpoint, PartnerPage, PermissionCombinedPage, PermissionHtmlEndpoint, StoreCombinedPage, StoreHtmlEndpoint, TransactionCombinedPage, TransactionHtmlEndpoint, UserCombinedPage, UserHtmlEndpoint, VatCombinedPage, VatHtmlEndpoint}
+import com.kabasoft.iws.api.{AccountCombinedPage, AccountHtmlEndpoint, AccountPage, ArticleCombinedPage
+  , ArticleHtmlEndpoint, ArticlePage, AssetCombinedPage, AssetHtmlEndpoint, BusinessPartnerCombinedPage
+  , BusinessPartnerHtmlEndpoint, CompanyCombinedPage, CompanyHtmlEndpoint, ContactCombinedPage, ContactHtmlEndpoint
+  , FinancialsCombinedPage, FinancialsHtmlEndpoint, FmoduleCombinedPage, FmoduleHtmlEndpoint, FormLists
+  , MasterfileCombinedPage, MasterfileHtmlEndpoint, PartnerHtmlEndpoint, PartnerPage, PermissionCombinedPage
+  , PermissionHtmlEndpoint, StoreCombinedPage, StoreHtmlEndpoint, TransactionCombinedPage, TransactionHtmlEndpoint
+  , UserCombinedPage, UserHtmlEndpoint, VatCombinedPage, VatHtmlEndpoint}
 object IwsApp extends ZIOAppDefault {
   
   implicit val clock: Clock = Clock.systemUTC
@@ -100,7 +106,7 @@ object IwsApp extends ZIOAppDefault {
           ++ BusinessPartnerHtmlEndpoint.routes ++ BusinessPartnerCombinedPage.routes
           ++ CompanyHtmlEndpoint.routes ++ CompanyCombinedPage.routes
           ++ PartnerPage.routes ++ PartnerHtmlEndpoint.routes
-          ++ AccountPage.routes ++ AccountListPage.routes ++ AccountHtmlEndpoint.routes++ AccountCombinedPage.routes
+          ++ AccountPage.routes  ++ AccountHtmlEndpoint.routes++ AccountCombinedPage.routes
           ++ ArticlePage.routes ++ ArticleHtmlEndpoint.routes ++ ArticleCombinedPage.routes
           ++ VatCombinedPage.routes ++ VatHtmlEndpoint.routes
           ++ ContactCombinedPage.routes ++ ContactHtmlEndpoint.routes
