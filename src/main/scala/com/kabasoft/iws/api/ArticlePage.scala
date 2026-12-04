@@ -11,7 +11,7 @@ object ArticlePage:
     Method.GET / "article-htmx" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         HtmxEndpoint.loadPage(
-          "Article", id, modelid, company,
+          "ArticleX", id, modelid, company,
           load = (id, modelid, company) => ArticleRepository.getById((id, modelid, company)),
           render = (a: Article) =>
             for {
