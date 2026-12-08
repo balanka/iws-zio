@@ -32,31 +32,76 @@ object AssetHtmlEndpoint:
       frequency   = params.get("frequency").flatMap(_.toIntOption).getOrElse(base.frequency)
     )
 
-  private val formNew
-  : Route[AccountRepository, Response] =
+  // ── List View ──────────────────────────────────────────────────────────
+  private def orderingFor(key: String): Option[Ordering[Asset]] =
+    key match
+      case "id"          => Some(Ordering.by(_.id))
+      case "name"        => Some(Ordering.by(_.name))
+      case "description" => Some(Ordering.by(_.description))
+      case "amount"      => Some(Ordering.by(_.amount))
+      case _             => None
+
+  private def searchText(a: Asset, q: String): Boolean =
+    a.id.contains(q) || a.name.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(a: Asset, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"          => a.id.contains(v)
+        case "name"        => a.name.toLowerCase.contains(v)
+        case "description" => a.description.toLowerCase.contains(v)
+        case _             => true
+
+  private val listGet: Route[AssetRepository, Response] =
+    Method.GET / "html" / "asset-list" / string("company") ->
+      handler { (company: String, req: Request) =>
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+
+        val filterKeys = List("id", "name", "description")
+        val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
+
+        AssetRepository.all((ModelId.ASSET.modelid, company))
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+            HtmxResponse.html(
+              AssetListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                company,
+                query,
+                filterValues = filters
+              )
+            )
+          }
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+      }
+
+  private val formNew: Route[AccountRepository, Response] =
     Method.GET / "html" / "asset" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, _: Request) =>
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-        } yield HtmxResponse.html(
-          AssetFormView.render(blank(company), accs, mode = "create")))
+        } yield HtmxResponse.html(AssetFormView.render(blank(company), accs, mode = "create")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formGet
-  : Route[AssetRepository & AccountRepository, Response] =
+  private val formGet: Route[AssetRepository & AccountRepository, Response] =
     Method.GET / "html" / "asset" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         (for {
           a    <- AssetRepository.getById((id, modelid, company))
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-        } yield HtmxResponse.html(
-          AssetFormView.render(a, accs, mode = "view")))
+        } yield HtmxResponse.html(AssetFormView.render(a, accs, mode = "view")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formPut
-  : Route[AssetRepository & AccountRepository, Response] =
+  private val formPut: Route[AssetRepository & AccountRepository, Response] =
     Method.PUT / "html" / "asset" ->
       handler { (req: Request) =>
         (for {
@@ -64,22 +109,15 @@ object AssetHtmlEndpoint:
           params    = HtmxResponse.parseForm(body)
           mode      = params.getOrElse("mode", "view")
           company   = params.getOrElse("company", "")
-          modelid   = params.get("modelid").flatMap(_.toIntOption)
-            .getOrElse(ModelId.ASSET.modelid)
-
-          existing <- if mode == "create" then ZIO.succeed(blank(company))
-          else AssetRepository.getById((params.getOrElse("id", ""), modelid, company))
+          modelid   = params.get("modelid").flatMap(_.toIntOption).getOrElse(ModelId.ASSET.modelid)
+          existing <- if mode == "create" then ZIO.succeed(blank(company)) else AssetRepository.getById((params.getOrElse("id", ""), modelid, company))
           toSave    = applyParams(existing, params)
-
-          _        <- if mode == "create" then AssetRepository.create(toSave)
-          else AssetRepository.modify(toSave)
-
+          _        <- if mode == "create" then AssetRepository.create(toSave) else AssetRepository.modify(toSave)
           fresh    <- AssetRepository.getById((toSave.id, modelid, company))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-        } yield HtmxResponse.html(
-          AssetFormView.render(fresh, accs, mode = "view")))
+        } yield HtmxResponse.html(AssetFormView.render(fresh, accs, mode = "view")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   val routes: Routes[AssetRepository & AccountRepository, Response] =
-    Routes(formNew, formGet, formPut) @@ Middleware.debug
+    Routes(listGet, formNew, formGet, formPut) @@ Middleware.debug

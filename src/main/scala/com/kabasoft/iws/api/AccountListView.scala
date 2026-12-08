@@ -12,19 +12,23 @@ object AccountListView:
   )
 
   def render(
-              page:     HtmxTable.Page[Account],
-              company:  String,
-              query:    String,
-              rowMode:  HtmxTable.RowMode = HtmxTable.RowMode.Navigate,
-              detailFn: Account => String = a => s"/account-htmx/${a.id}/${a.modelid}/${a.company}"
+              page:         HtmxTable.Page[Account],
+              company:      String,
+              query:        String,
+              filterValues: Map[String, String] = Map.empty,
+              rowMode:      HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#account-form"),
+              detailFn:     Account => String = a => s"/html/account/${a.id}/${a.modelid}/${a.company}"
             ): String =
     HtmxTable.render(
-      path        = s"/html/account-list/$company",
-      columns     = columns,
-      p           = page,
-      rowCells    = a => List(a.id, a.name, a.description, a.currency),
-      cellClasses = _ => List("", "", "", "num-cell"),
-      detailUrl   = detailFn,
-      query       = query,
-      rowMode     = rowMode
+      path         = s"/html/account-list/$company",
+      columns      = columns,
+      p            = page,
+      rowCells     = a => List(a.id, a.name, a.description, a.currency),
+      cellClasses  = _ => List("", "", "", "num-cell"),
+      detailUrl    = detailFn,
+      query        = query,
+      filterValues = filterValues, 
+      rowMode      = rowMode,
+      rowId        = (a: Account) => a.id,
+      selectionKey = s"account:$company"
     )

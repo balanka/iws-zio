@@ -1,15 +1,11 @@
 package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{Company, ModelId}
-import com.kabasoft.iws.repository.{
-  AccountRepository, CompanyRepository, MasterfileRepository
-}
+import com.kabasoft.iws.repository.{AccountRepository, CompanyRepository, MasterfileRepository}
 import zio._
 import zio.http._
 
 object CompanyHtmlEndpoint:
-
-  private val prefix = "company"
 
   private def blank(company: String): Company =
     Company(
@@ -20,7 +16,6 @@ object CompanyHtmlEndpoint:
       balanceSheetAcc = "-1", incomeStmtAcc = "-1",
       purchasingClearingAcc = "-1", salesClearingAcc = "-1", cashAcc = "-1")
 
-  /** Build the entity from form params, over an existing / blank base. */
   private def applyParams(base: Company, params: Map[String, String]): Company =
     base.copy(
       id                    = params.getOrElse("id_display", base.id),
@@ -48,39 +43,73 @@ object CompanyHtmlEndpoint:
       cashAcc               = params.getOrElse("cashAcc",               base.cashAcc)
     )
 
-  // ── New (blank form in create mode) ────────────────────────────────────
+  // ── List View ──────────────────────────────────────────────────────────
+  private def orderingFor(key: String): Option[Ordering[Company]] =
+    key match
+      case "id"   => Some(Ordering.by(_.id))
+      case "name" => Some(Ordering.by(_.name))
+      case _      => None
 
-  private val formNew
-  : Route[AccountRepository & MasterfileRepository, Response] =
+  private def searchText(c: Company, q: String): Boolean =
+    c.id.contains(q) || c.name.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(c: Company, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"   => c.id.contains(v)
+        case "name" => c.name.toLowerCase.contains(v)
+        case _      => true
+
+  private val listGet: Route[CompanyRepository, Response] =
+    Method.GET / "html" / "company-list" / string("company") ->
+      handler { (company: String, req: Request) =>
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(List("id", "name"), req.queryParam)
+
+        CompanyRepository.all(ModelId.COMPANY.modelid)
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+            HtmxResponse.html(
+              CompanyListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                company,
+                query,
+                filterValues = filters
+              )
+            )
+          }
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+      }
+
+  private val formNew: Route[AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "company" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, _: Request) =>
         (for {
           accs  <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           banks <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-        } yield HtmxResponse.html(
-          CompanyFormView.render(blank(company), accs, banks, mode = "create")))
+        } yield HtmxResponse.html(CompanyFormView.render(blank(company), accs, banks, mode = "create")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  // ── GET by id (read-only view) ─────────────────────────────────────────
-
-  private val formGet
-  : Route[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
+  private val formGet: Route[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "company" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         (for {
           c     <- CompanyRepository.getById((id, modelid))
           accs  <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           banks <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-        } yield HtmxResponse.html(
-          CompanyFormView.render(c, accs, banks, mode = "view")))
+        } yield HtmxResponse.html(CompanyFormView.render(c, accs, banks, mode = "view")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  // ── PUT — create or modify ─────────────────────────────────────────────
-
-  private val formPut
-  : Route[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
+  private val formPut: Route[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
     Method.PUT / "html" / "company" ->
       handler { (req: Request) =>
         (for {
@@ -88,26 +117,16 @@ object CompanyHtmlEndpoint:
           params    = HtmxResponse.parseForm(body)
           mode      = params.getOrElse("mode", "view")
           company   = params.getOrElse("company", "")
-          modelid   = params.get("modelid").flatMap(_.toIntOption)
-            .getOrElse(ModelId.COMPANY.modelid)
-
-          existing <- if mode == "create" then ZIO.succeed(blank(company))
-          else CompanyRepository.getById(
-            (params.getOrElse("id", ""), modelid))
+          modelid   = params.get("modelid").flatMap(_.toIntOption).getOrElse(ModelId.COMPANY.modelid)
+          existing <- if mode == "create" then ZIO.succeed(blank(company)) else CompanyRepository.getById((params.getOrElse("id", ""), modelid))
           toSave    = applyParams(existing, params)
-
-          // create() or modify() always receive the FULL entity
-          _        <- if mode == "create" then CompanyRepository.create(toSave)
-          else CompanyRepository.modify(toSave)
-
+          _        <- if mode == "create" then CompanyRepository.create(toSave) else CompanyRepository.modify(toSave)
           fresh    <- CompanyRepository.getById((toSave.id, modelid))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           banks    <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-        } yield HtmxResponse.html(
-          CompanyFormView.render(fresh, accs, banks, mode = "view")))
+        } yield HtmxResponse.html(CompanyFormView.render(fresh, accs, banks, mode = "view")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  val routes: Routes[
-    CompanyRepository & AccountRepository & MasterfileRepository, Response
-  ] = Routes(formNew, formGet, formPut) @@ Middleware.debug
+  val routes: Routes[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
+    Routes(listGet, formNew, formGet, formPut) @@ Middleware.debug

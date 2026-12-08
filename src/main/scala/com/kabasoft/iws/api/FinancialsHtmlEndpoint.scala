@@ -127,8 +127,6 @@ object FinancialsHtmlEndpoint:
         case "posted" => t.posted.toString == value
         case _ => true
 
-  // ── Loaders ────────────────────────────────────────────────────────────
-
   private def loadLists(company: String): ZIO[FormEnv, RepositoryError, FormLists.FormData] =
     FormLists.loadBase(company, ModelId.FINANCIALS.modelid)
 
@@ -140,13 +138,34 @@ object FinancialsHtmlEndpoint:
         .map(_.sortBy(-_.id).take(50))
         .catchAll(_ => ZIO.succeed(Nil))
 
-  // ── Routes ─────────────────────────────────────────────────────────────
+  private def renderView(
+                          t:          FinancialsTransaction,
+                          modelid:    Int,
+                          company:    String,
+                          trigger:    Boolean = true
+                        ): ZIO[FormEnv, RepositoryError, Response] =
+    for {
+      data       <- loadLists(company)
+      candidates <- loadCandidates(company, modelid)
+    } yield {
+      val html = FinancialsFormView.render(
+        t                  = t,
+        fmodules           = data.fmodules,
+        stores             = data.stores,
+        accounts           = data.accounts,
+        contacts           = data.contacts,
+        copyFromCandidates = candidates,
+        mode               = "view")
+      if trigger then HtmxResponse.htmlWithTrigger(html, "iws:list-refresh")
+      else HtmxResponse.html(html)
+    }
 
+  // ── routes ─────────────────────────────────────────────────────────────
+
+  /** Create form via path params, so the toolbar can call it directly. */
   private val formNew: Route[FormEnv, Response] =
-    Method.GET / "html" / "financials" / "new-form" ->
-      handler { (req: Request) =>
-        val modelid = req.queryParam("modelid").flatMap(_.toIntOption).getOrElse(-1)
-        val company = req.queryParam("company").getOrElse("")
+    Method.GET / "html" / "financials" / "new-form" / int("modelid") / string("company") ->
+      handler { (modelid: Int, company: String, _: Request) =>
         (for {
           data       <- loadLists(company)
           candidates <- loadCandidates(company, modelid)
@@ -168,18 +187,9 @@ object FinancialsHtmlEndpoint:
         id.toLongOption match
           case Some(lid) =>
             (for {
-              t          <- FinancialsRepository.getById((lid, modelid, company))
-              data       <- loadLists(company)
-              candidates <- loadCandidates(company, modelid)
-            } yield HtmxResponse.html(
-              FinancialsFormView.render(
-                t                  = t,
-                fmodules           = data.fmodules,
-                stores             = data.stores,
-                accounts           = data.accounts,
-                contacts           = data.contacts,
-                copyFromCandidates = candidates,
-                mode               = "view")))
+              t <- FinancialsRepository.getById((lid, modelid, company))
+              r <- renderView(t, modelid, company, trigger = false)
+            } yield r)
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None =>
             ZIO.succeed(Response.status(Status.BadRequest))
@@ -216,8 +226,8 @@ object FinancialsHtmlEndpoint:
     Method.PUT / "html" / "financials" ->
       handler { (req: Request) =>
         (for {
-          body <- req.body.asString
-          params = HtmxResponse.parseForm(body)
+          body   <- req.body.asString
+          params  = HtmxResponse.parseForm(body)
 
           rawMode = params.getOrElse("mode", "view")
           company = params.getOrElse("company", "").trim
@@ -235,8 +245,8 @@ object FinancialsHtmlEndpoint:
               .orElse(params.get("modelid").flatMap(_.toIntOption).filter(_ > 0))
 
           modelid = modelid0.getOrElse(ModelId.FINANCIALS.modelid)
-          mode = if rawMode == "create" || lookupId.isEmpty then "create" else "view"
-          data <- loadLists(company)
+          mode    = if rawMode == "create" || lookupId.isEmpty then "create" else "view"
+
           existing <- if mode == "create" then ZIO.succeed(blank(company, modelid))
           else
             lookupId match
@@ -249,7 +259,7 @@ object FinancialsHtmlEndpoint:
 
           toSave = applyParams(existing, params)
 
-          fresh  <- if mode == "create" then FinancialsRepository.create(toSave)
+          fresh <- if mode == "create" then FinancialsRepository.create(toSave)
           else
             for {
               _ <- FinancialsRepository.modify(toSave)
@@ -260,17 +270,52 @@ object FinancialsHtmlEndpoint:
                     s"Modified financials id=${toSave.id} modelid=$modelid company=$company, but it could not be reloaded")))
             } yield t
 
-          candidates <- loadCandidates(company, modelid)
-        } yield HtmxResponse.htmlWithTrigger(
-          FinancialsFormView.render(
-            t                  = fresh,
-            fmodules           = data.fmodules,
-            stores             = data.stores,
-            accounts           = data.accounts,
-            contacts           = data.contacts,
-            copyFromCandidates = candidates,
-            mode               = "view"),
-          "iws:list-refresh"))
+          r <- renderView(fresh, modelid, company)
+        } yield r)
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+      }
+
+  /** Cancel (like FinancialsEndpoint.trCanceln): PUT /html/financials/cancel/:id/:modelid/:company */
+  private val formCancel: Route[FormEnv, Response] =
+    Method.PUT / "html" / "financials" / "cancel" / string("id") / int("modelid") / string("company") ->
+      handler { (id: String, modelid: Int, company: String, _: Request) =>
+        id.toLongOption match
+          case Some(lid) =>
+            (for {
+              t         <- FinancialsRepository.getById((lid, modelid, company))
+              cancelled <- FinancialsRepository.create(t.cancel)
+              r         <- renderView(cancelled, modelid, company)
+            } yield r)
+              .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          case None => ZIO.succeed(Response.status(Status.BadRequest))
+      }
+
+  /** Post one: PUT /html/financials/post/:id/:modelid/:company */
+  private val formPost: Route[FormEnv, Response] =
+    Method.PUT / "html" / "financials" / "post" / string("id") / int("modelid") / string("company") ->
+      handler { (id: String, modelid: Int, company: String, _: Request) =>
+        id.toLongOption match
+          case Some(lid) =>
+            (for {
+              _ <- FinancialsService.postAll(List(lid), modelid, company)
+              t <- FinancialsRepository.getById((lid, modelid, company))
+              r <- renderView(t, modelid, company)
+            } yield r)
+              .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          case None => ZIO.succeed(Response.status(Status.BadRequest))
+      }
+
+  /** Post all unposted: PUT /html/financials/post-all/:modelid/:company */
+  private val formPostAll: Route[FormEnv, Response] =
+    Method.PUT / "html" / "financials" / "post-all" / int("modelid") / string("company") ->
+      handler { (modelid: Int, company: String, _: Request) =>
+        (for {
+          all <- FinancialsRepository.all((modelid, company))
+          ids  = all.filterNot(_.posted).map(_.id)
+          _   <- if ids.isEmpty then ZIO.unit
+          else FinancialsService.postAll(ids, modelid, company)
+          r   <- renderView(blank(company, modelid), modelid, company)
+        } yield r)
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
@@ -301,12 +346,13 @@ object FinancialsHtmlEndpoint:
             .map { all =>
               val filtered = ListQuerySupport.applyFilters(
                 all, query, filters, searchText, matches)
-              val sorted  = ListQuerySupport.applySort (filtered, sort, orderingFor)
+              val sorted  = ListQuerySupport.applySort(filtered, sort, orderingFor)
               val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
               HtmxResponse.html(
                 FinancialsListView.render(
                   page         = HtmxTable.Page(slice, page, size, total, sort),
                   company      = company,
+                  modelid      = modelid,
                   query        = query,
                   filterValues = filters))
             }
@@ -319,7 +365,7 @@ object FinancialsHtmlEndpoint:
         id.toLongOption match
           case Some(lid) =>
             (for {
-              t <- FinancialsRepository.getById((lid, modelid, company))
+              t    <- FinancialsRepository.getById((lid, modelid, company))
               data <- loadLists(company)
             } yield {
               val fmoduleName = data.fmodules.find(_.id == t.modelid).map(_.name).getOrElse("Financials")
@@ -341,6 +387,15 @@ object FinancialsHtmlEndpoint:
             ZIO.succeed(Response.status(Status.BadRequest))
       }
 
-
-
-  val routes: Routes[FormEnv, Response] =Routes(formNew, formGet, formCopyFrom, formPut, listGet, formPrint) @@ Middleware.debug
+  val routes: Routes[FormEnv, Response] =
+    Routes(
+      formNew,
+      formGet,
+      formCopyFrom,
+      formPut,
+      formCancel,
+      formPost,
+      formPostAll,
+      listGet,
+      formPrint
+    ) @@ Middleware.debug

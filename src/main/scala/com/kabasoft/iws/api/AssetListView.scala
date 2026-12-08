@@ -13,12 +13,20 @@ object AssetListView:
 
   def render(
               page: HtmxTable.Page[Asset], company: String, query: String,
-              rowMode: HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#asset-form"),
-              detailFn: Asset => String = a => s"/html/asset/${a.id}/${a.modelid}/${a.company}"
+              filterValues: Map[String, String] = Map.empty,
+              rowMode:      HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#asset-form"),
+              detailFn:     Asset => String = a => s"/html/asset/${a.id}/${a.modelid}/${a.company}"
             ): String =
-    HtmxTable.render(
-      path = s"/html/asset-list/$company",
-      columns = columns, p = page,
-      rowCells = a => List(a.id, a.name, a.description, a.amount.toString),
-      cellClasses = _ => List("", "", "", "num-cell"),
-      detailUrl = detailFn, query = query, rowMode = rowMode)
+      HtmxTable.render(
+        path         = s"/html/asset-list/$company",
+        columns      = columns,
+        p            = page,
+        rowCells     = a => List(a.id, a.name, a.description, a.amount.toString),
+        cellClasses  = _ => List("", "", "", "num-cell"),
+        detailUrl    = detailFn,
+        query        = query,
+        filterValues = filterValues, // ← ADDED
+        rowMode      = rowMode,
+        rowId        = (a: Asset) => a.id,
+        selectionKey = s"asset:$company"
+      )

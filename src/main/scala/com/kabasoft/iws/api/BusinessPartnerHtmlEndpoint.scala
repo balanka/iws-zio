@@ -2,27 +2,20 @@ package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{BankAccount, BusinessPartner, Customer, Employee, ModelId, Supplier}
 import com.kabasoft.iws.repository.{
-  AccountRepository,
-  BankAccountRepository,
-  CustomerRepository,
-  EmployeeRepository,
-  MasterfileRepository,
-  PartnerRepository,
-  SupplierRepository,
-  VatRepository
+  AccountRepository, BankAccountRepository, CustomerRepository,
+  EmployeeRepository, MasterfileRepository, PartnerRepository,
+  SupplierRepository, VatRepository
 }
 import zio._
 import zio.http._
 
 object BusinessPartnerHtmlEndpoint:
 
-  // All three partner repositories plus the masterfile lists the form needs.
   type FormEnv = AccountRepository & VatRepository & PartnerRepository &
     BankAccountRepository & MasterfileRepository
   type Repos   = PartnerKind.Env & FormEnv
 
   // ── Params → entity ─────────────────────────────────────────────────────
-
   private def applyParams(existing: BusinessPartner, kind: PartnerKind, params: Map[String, String]): BusinessPartner =
     val parentId = params.getOrElse("id_display", existing.id)
 
@@ -42,8 +35,6 @@ object BusinessPartnerHtmlEndpoint:
     val currency    = params.getOrElse("currency",    existing.currency)
     val contact     = params.getOrElse("contact",     existing.contact)
 
-    // The owner is always the parent's id — the row's hidden `owner`
-    // input carries the same value, but the server is authoritative.
     val bankAccounts: List[BankAccount] =
       HtmxFormIndex.parseIndexed(params, "bankaccounts").map { m =>
         BankAccount(
@@ -83,7 +74,6 @@ object BusinessPartnerHtmlEndpoint:
       case _ => existing
 
   // ── Form renderer ───────────────────────────────────────────────────────
-
   private def renderForm(kind: PartnerKind)(p: BusinessPartner, mode: String = "view")
   : ZIO[FormEnv, com.kabasoft.iws.domain.AppError.RepositoryError, String] =
     for {
@@ -95,8 +85,6 @@ object BusinessPartnerHtmlEndpoint:
         ModelId.BANK_ACCOUNT.modelid,
         p.company)
       bankMf   <- MasterfileRepository.all((ModelId.BANK.modelid, p.company))
-      // BusinessPartner is a sealed trait — copy exists only on the
-      // concrete case classes, so match and rebuild.
       withBanks = p match
         case c: Customer => c.copy(bankaccounts = bankAccs)
         case s: Supplier => s.copy(bankaccounts = bankAccs)
@@ -105,51 +93,62 @@ object BusinessPartnerHtmlEndpoint:
     } yield BusinessPartnerFormView.render(
       withBanks, accs, vats, contacts, bankMf, kind, mode)
 
-  // ── List handler ────────────────────────────────────────────────────────
+  // ── List Sorting/Filtering Helpers ──────────────────────────────────────
+  private def orderingFor(key: String): Option[Ordering[BusinessPartner]] =
+    key match
+      case "id"    => Some(Ordering.by(_.id))
+      case "name"  => Some(Ordering.by(_.name))
+      case "city"  => Some(Ordering.by(_.city))
+      case "phone" => Some(Ordering.by(_.phone))
+      case "email" => Some(Ordering.by(_.email))
+      case _       => None
 
+  private def searchText(p: BusinessPartner, q: String): Boolean =
+    p.id.contains(q) ||
+      p.name.toLowerCase.contains(q.toLowerCase) ||
+      p.city.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(p: BusinessPartner, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"    => p.id.contains(v)
+        case "name"  => p.name.toLowerCase.contains(v)
+        case "city"  => p.city.toLowerCase.contains(v)
+        case "phone" => p.phone.toLowerCase.contains(v)
+        case "email" => p.email.toLowerCase.contains(v)
+        case _       => true
+
+  // ── List handler ────────────────────────────────────────────────────────
   private def handleList(kind: PartnerKind, company: String, req: Request)
   : ZIO[PartnerKind.Env, Nothing, Response] =
-    val page  = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
-    val query = req.queryParam("q").getOrElse("")
-    val size  = req.queryParam("size").flatMap(_.toIntOption)
+    val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+    val query   = req.queryParam("q").getOrElse("")
+    val size    = req.queryParam("size").flatMap(_.toIntOption)
       .filter(HtmxTable.pageSizes.contains).getOrElse(20)
-    val sort  = req.queryParam("sort")
+    val sort    = req.queryParam("sort")
       .map(HtmxTable.Page.parseSort)
       .filter(_.nonEmpty)
       .getOrElse(HtmxTable.Page.defaultSort)
 
+    val filterKeys = List("id", "name", "city", "phone", "email")
+    val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
+
     PartnerKind
       .loadAll(kind, company)
       .map { all =>
-        val filtered =
-          if query.isEmpty then all
-          else all.filter(p =>
-            p.id.contains(query) ||
-              p.name.toLowerCase.contains(query.toLowerCase) ||
-              p.city.toLowerCase.contains(query.toLowerCase)
-          )
-        val sorted = filtered.sortWith { (x, y) =>
-          val cmp = sort.iterator
-            .map { case (key, dir) =>
-              val c = key match
-                case "name"  => x.name.trim.compareTo(y.name.trim)
-                case "city"  => x.city.trim.compareTo(y.city.trim)
-                case "phone" => x.phone.trim.compareTo(y.phone.trim)
-                case "email" => x.email.trim.compareTo(y.email.trim)
-                case _       => x.id.trim.compareTo(y.id.trim)
-              if dir == "desc" then -c else c
-            }
-            .find(_ != 0)
-            .getOrElse(0)
-          cmp < 0
-        }
-        val slice = sorted.slice(page * size, page * size + size)
+        val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+        val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+        val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+
         HtmxResponse.html(
           BusinessPartnerListView.render(
-            HtmxTable.Page(slice, page, size, sorted.size.toLong, sort),
+            HtmxTable.Page(slice, page, size, total, sort),
             company,
             query,
-            kind
+            kind,
+            filterValues = filters
           )
         )
       }
@@ -175,33 +174,13 @@ object BusinessPartnerHtmlEndpoint:
           case None =>
             ZIO.succeed(Response.status(Status.NotFound))
       }
-//  private val formNew
-//  : Route[AccountRepository & VatRepository & PartnerRepository & MasterfileRepository, Response] =
-//    Method.GET / "html" / string("prefix") / "new-form" / int("modelid") / string("company") ->
-//      handler { (prefix: String, modelid: Int, company: String, _: Request) =>
-//        PartnerKind.fromPrefix(prefix) match
-//          case Some(kind) =>
-//            (for {
-//              accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-//              vats     <- VatRepository.all((ModelId.VAT.modelid, company))
-//              contacts <- PartnerRepository.all((ModelId.CONTACT.modelid, company))
-//              bankMf   <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-//            } yield HtmxResponse.html(
-//              BusinessPartnerFormView.render(
-//                PartnerKind.blank(kind, company), accs, vats, contacts, bankMf, kind,
-//                mode = "create")))
-//              .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
-//          case None =>
-//            ZIO.succeed(HtmxResponse.errorHtml(s"unknown partner kind: $prefix"))
-//      }
 
   // ── Form handlers ───────────────────────────────────────────────────────
-
   private def handleFormGet(kind: PartnerKind)(id: String, modelid: Int, company: String)
   : ZIO[Repos, Nothing, Response] =
     (for {
       p    <- PartnerKind.load(kind, id, modelid, company)
-      html <- renderForm(kind)(p)              // mode = "view"
+      html <- renderForm(kind)(p)
     } yield HtmxResponse.html(html))
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
@@ -220,12 +199,11 @@ object BusinessPartnerHtmlEndpoint:
       _        <- if mode == "create" then PartnerKind.create(kind, toSave)
       else PartnerKind.save(toSave)
       fresh    <- PartnerKind.load(kind, toSave.id, modelid, company)
-      html     <- renderForm(kind)(fresh)      // back to mode = "view"
+      html     <- renderForm(kind)(fresh)
     } yield HtmxResponse.html(html))
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
   // ── Routes ──────────────────────────────────────────────────────────────
-
   private val customerList: Route[PartnerKind.Env, Response] =
     Method.GET / "html" / "customer-list" / string("company") ->
       handler { (company: String, req: Request) => handleList(PartnerKind.Customer, company, req) }
@@ -289,7 +267,7 @@ object BusinessPartnerHtmlEndpoint:
   val routes: Routes[Repos, Response] =
     Routes(
       customerList, supplierList, employeeList,
-      customerNew, supplierNew, employeeNew, // ← replace formNew
+      customerNew, supplierNew, employeeNew,
       customerGet, supplierGet, employeeGet,
       customerPut, supplierPut, employeePut
     ) @@ Middleware.debug

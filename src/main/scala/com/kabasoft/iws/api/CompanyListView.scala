@@ -18,7 +18,8 @@ object CompanyListView:
 
   def render(
               page: HtmxTable.Page[Company], company: String, query: String,
-              rowMode: HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#company-form"),
+              filterValues: Map[String, String] = Map.empty,
+              rowMode:      HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#company-form"),
               detailFn: Company => String = c => s"/html/company/${c.id}/${c.modelid}/${c.id}"
             ): String =
     HtmxTable.render(
@@ -28,4 +29,7 @@ object CompanyListView:
       rowCells  = c => List(c.id, c.name, c.city, c.country, c.email),
       detailUrl = detailFn,
       query     = query,
-      rowMode   = rowMode)
+      rowMode   = rowMode,
+      rowId = (a: Company) => a.id,
+      selectionKey = s"company:$company"
+    )

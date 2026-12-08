@@ -1,22 +1,14 @@
 package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{Article, ModelId}
-import com.kabasoft.iws.repository.{
-  AccountRepository, ArticleRepository, VatRepository
-}
+import com.kabasoft.iws.repository.{AccountRepository, ArticleRepository, VatRepository}
 import zio._
 import zio.http._
-import java.math.BigDecimal
 
 object ArticleHtmlEndpoint:
 
-  // ── Blank template ─────────────────────────────────────────────────────
-  // Article has no `blank(...)` companion factory, so build the defaults
-  // inline. Adjust the numeric / currency defaults to match your model.
+  private def blank(company: String): Article = Article.dummy.copy(company = company)
 
-  private def blank(company: String): Article =Article.dummy.copy(company = company)
-
-  // ── Params → entity ────────────────────────────────────────────────────
   private def applyParams(base: Article, params: Map[String, String]): Article =
     base.copy(
       id             = params.getOrElse("id_display",   base.id),
@@ -35,44 +27,79 @@ object ArticleHtmlEndpoint:
       revenueAccount = params.getOrElse("revenueAccount", base.revenueAccount),
       vatCode        = params.getOrElse("vatCode",      base.vatCode),
       company        = params.getOrElse("company",      base.company)
-      // modelid, enterdate, changedate, postingdate, bom, stocks
-      // are server-controlled — leave them alone.
     )
 
-  // ── New (blank form in create mode) ────────────────────────────────────
+  // ── List View (Sorting / Filtering) ────────────────────────────────────
+  private def orderingFor(key: String): Option[Ordering[Article]] =
+    key match
+      case "id"          => Some(Ordering.by(_.id))
+      case "name"        => Some(Ordering.by(_.name))
+      case "description" => Some(Ordering.by(_.description))
+      case "sprice"      => Some(Ordering.by(_.sprice))
+      case "pprice"      => Some(Ordering.by(_.pprice))
+      case _             => None
 
-  private val formNew
-  : Route[AccountRepository & VatRepository, Response] =
+  private def searchText(a: Article, q: String): Boolean =
+    a.id.contains(q) || a.name.toLowerCase.contains(q.toLowerCase) || a.description.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(a: Article, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"          => a.id.contains(v)
+        case "name"        => a.name.toLowerCase.contains(v)
+        case "description" => a.description.toLowerCase.contains(v)
+        case _             => true
+
+  private val listGet: Route[ArticleRepository, Response] =
+    Method.GET / "html" / "article-list" / string("company") ->
+      handler { (company: String, req: Request) =>
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+
+        val filterKeys = List("id", "name", "description")
+        val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
+
+        ArticleRepository.all((ModelId.ARTICLE.modelid, company))
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+            HtmxResponse.html(
+              ArticleListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                company, query, filterValues = filters
+              )
+            )
+          }
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+      }
+
+  private val formNew: Route[AccountRepository & VatRepository, Response] =
     Method.GET / "html" / "article" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, _: Request) =>
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
-        } yield HtmxResponse.html(
-          ArticleFormView.render(blank(company), accs, vats, mode = "create")))
+        } yield HtmxResponse.html(ArticleFormView.render(blank(company), accs, vats, mode = "create")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  // ── GET by id (read-only view) ─────────────────────────────────────────
-
-  private val formGet
-  : Route[ArticleRepository & AccountRepository & VatRepository, Response] =
+  private val formGet: Route[ArticleRepository & AccountRepository & VatRepository, Response] =
     Method.GET / "html" / "article" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         (for {
-          // 3-tuple key: (id, modelid, company)
           a    <- ArticleRepository.getById((id, modelid, company))
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
-        } yield HtmxResponse.html(
-          ArticleFormView.render(a, accs, vats, mode = "view")))
+        } yield HtmxResponse.html(ArticleFormView.render(a, accs, vats, mode = "view")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  // ── PUT — create or modify ─────────────────────────────────────────────
-
-  private val formPut
-  : Route[ArticleRepository & AccountRepository & VatRepository, Response] =
+  private val formPut: Route[ArticleRepository & AccountRepository & VatRepository, Response] =
     Method.PUT / "html" / "article" ->
       handler { (req: Request) =>
         (for {
@@ -80,28 +107,16 @@ object ArticleHtmlEndpoint:
           params    = HtmxResponse.parseForm(body)
           mode      = params.getOrElse("mode", "view")
           company   = params.getOrElse("company", "")
-          modelid   = params.get("modelid").flatMap(_.toIntOption)
-            .getOrElse(ModelId.ARTICLE.modelid)
-
-          existing <- if mode == "create" then ZIO.succeed(blank(company))
-          else ArticleRepository.getById(
-            (params.getOrElse("id", ""), modelid, company))
-
+          modelid   = params.get("modelid").flatMap(_.toIntOption).getOrElse(ModelId.ARTICLE.modelid)
+          existing <- if mode == "create" then ZIO.succeed(blank(company)) else ArticleRepository.getById((params.getOrElse("id", ""), modelid, company))
           toSave    = applyParams(existing, params)
-
-          // create() / modify() receive the FULL entity
-          _        <- if mode == "create" then ArticleRepository.create(toSave)
-          else ArticleRepository.modify(toSave)
-
-          // 3-tuple key here too
+          _        <- if mode == "create" then ArticleRepository.create(toSave) else ArticleRepository.modify(toSave)
           fresh    <- ArticleRepository.getById((toSave.id, modelid, company))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats     <- VatRepository.all((ModelId.VAT.modelid, company))
-        } yield HtmxResponse.html(
-          ArticleFormView.render(fresh, accs, vats, mode = "view")))
+        } yield HtmxResponse.html(ArticleFormView.render(fresh, accs, vats, mode = "view")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  val routes: Routes[
-    ArticleRepository & AccountRepository & VatRepository, Response
-  ] = Routes(formNew, formGet, formPut) @@ Middleware.debug
+  val routes: Routes[ArticleRepository & AccountRepository & VatRepository, Response] =
+    Routes(listGet, formNew, formGet, formPut) @@ Middleware.debug

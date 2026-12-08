@@ -17,8 +17,9 @@ object ArticleListView:
               page:     HtmxTable.Page[Article],
               company:  String,
               query:    String,
-              rowMode:  HtmxTable.RowMode = HtmxTable.RowMode.Navigate,
-              detailFn: Article => String = a => s"/article-htmx/${a.id}/${a.modelid}/${a.company}"
+              filterValues: Map[String, String] = Map.empty, 
+              rowMode:      HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#article-form"),
+              detailFn:     Article => String = a => s"/html/article/${a.id}/${a.modelid}/${a.company}"
             ): String =
     HtmxTable.render(
       path        = s"/html/article-list/$company",
@@ -33,5 +34,8 @@ object ArticleListView:
       cellClasses = _ => List("", "", "", "num-cell"),
       detailUrl   = detailFn,
       query       = query,
-      rowMode     = rowMode
+      filterValues = filterValues,
+      rowMode     = rowMode,
+      rowId = (a: Article) => a.id,
+      selectionKey = s"article:$company"
     )
