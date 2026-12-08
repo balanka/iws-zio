@@ -7,6 +7,55 @@ import zio.http._
 
 object PartnerHtmlEndpoint:
 
+  // ── List View ──────────────────────────────────────────────────────────
+  private def orderingFor(key: String): Option[Ordering[Contact]] =
+    key match
+      case "id"    => Some(Ordering.by(_.id))
+      case "name"  => Some(Ordering.by(_.name))
+      case "city"  => Some(Ordering.by(_.city))
+      case "email" => Some(Ordering.by(_.email))
+      case _       => None
+
+  private def searchText(c: Contact, q: String): Boolean =
+    c.id.contains(q) || c.name.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(c: Contact, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"    => c.id.contains(v)
+        case "name"  => c.name.toLowerCase.contains(v)
+        case "city"  => c.city.toLowerCase.contains(v)
+        case "email" => c.email.toLowerCase.contains(v)
+        case _       => true
+
+  private val listGet: Route[PartnerRepository, Response] =
+    Method.GET / "html" / "partner-list" / string("company") ->
+      handler { (company: String, req: Request) =>
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(List("id", "name", "city", "email"), req.queryParam)
+
+        PartnerRepository.all((com.kabasoft.iws.domain.ModelId.CONTACT.modelid, company))
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+            HtmxResponse.html(
+              ContactListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                company,
+                query,
+                filterValues = filters
+              )
+            )
+          }
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+      }
+
   private val formGet: Route[PartnerRepository, Response] =
     Method.GET / "html" / "partner" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
@@ -40,4 +89,4 @@ object PartnerHtmlEndpoint:
       }
 
   val routes: Routes[PartnerRepository, Response] =
-    Routes(formGet, formPut) @@ Middleware.debug
+    Routes(listGet, formGet, formPut) @@ Middleware.debug

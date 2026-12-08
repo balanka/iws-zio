@@ -51,19 +51,15 @@ object HtmxTable:
 
   val pageSizes: List[Int] = List(10, 20, 40, 80, 120)
 
-  /** Everything a list request should carry (sort, size, q, modelid, company,
-   * and every per-column filter). Used by all list interactions EXCEPT the
-   * size select itself — see `carryExceptSize`.
-   */
-
   private val carryAll: String =
     "closest .htmx-daisy-table-wrapper, [name='modelid'], [name='company']"
 
   private val carryExceptSize: String = carryAll
 
-  /** Stable, DOM-safe id fragment for a given table path. */
   private def keyFragment(path: String): String =
     path.replaceAll("[^a-zA-Z0-9]", "-")
+
+  // ── main render ────────────────────────────────────────────────────────
 
   def render[A](
                  path:         String,
@@ -74,26 +70,54 @@ object HtmxTable:
                  cellClasses:  A => List[String] = (_: A) => Nil,
                  query:        String = "",
                  rowMode:      RowMode = RowMode.Navigate,
-                 //maxHeight:    String = "480px",
-                 maxHeight:String = "calc(100vh - 500px)",
-                 filterValues: Map[String, String] = Map.empty
+                 maxHeight:    String = "calc(100vh - 500px)",
+                 filterValues: Map[String, String] = Map.empty,
+                 selectable:   Boolean = true,
+                 rowId:        A => String = null,
+                 selectionKey: String = ""
                ): String =
     val hasFilters   = columns.exists(_.filter != FilterKind.None)
     val hasResizable = columns.exists(_.resizable)
 
-    val frag      = keyFragment(path)
-    val searchId  = s"table-search-$frag"
-    val syncSel   = s"closest .htmx-daisy-table-wrapper"
+    val rowIdFn: A => String =
+      if rowId == null then (_: A) => "" else rowId
+    val effSelectionKey: String =
+      if selectionKey.isEmpty then path else selectionKey
+
+    val frag     = keyFragment(path)
+    val searchId = s"table-search-$frag"
+    val syncSel  = s"closest .htmx-daisy-table-wrapper"
+
+    val selectAllHeader =
+      if selectable then
+        """<th class="th-select" style="width:32px">
+          |  <input type="checkbox" class="row-select-all"
+          |         title="Select all on this page" />
+          |</th>""".stripMargin
+      else ""
 
     val filterRow =
       if hasFilters then
         s"""<tr class="daisy-table-filter-row">${columns.map(c => filterCell(path, c, filterValues)).mkString}</tr>"""
       else ""
 
-    val tableCls = if hasResizable then "daisy-table daisy-table-zebra htmx-table-fixed" else "daisy-table daisy-table-zebra"
+    val tableCls =
+      if hasResizable then "daisy-table daisy-table-zebra htmx-table-fixed"
+      else "daisy-table daisy-table-zebra"
+
+    val headerCells =
+      selectAllHeader + columns.map(c => headerCell(path, c, p)).mkString
+
+    val bodyRows =
+      p.rows
+        .map(r =>
+          row(r, columns, rowCells, cellClasses, detailUrl, rowMode,
+            selectable, rowIdFn))
+        .mkString
 
     s"""
-       |<div class="htmx-daisy-table-wrapper" data-table-key="$path">
+       |<div class="htmx-daisy-table-wrapper" data-table-key="$path"
+       |     data-selection-key="${esc(effSelectionKey)}">
        |  <div class="daisy-table-toolbar">
        |    <input type="hidden" name="sort" value="${esc(p.encodedSort)}" />
        |     <div id="daisy-table-search-wrapper" class="daisy-table-search-wrapper hidden">
@@ -113,13 +137,14 @@ object HtmxTable:
        |  </div>
        |
        |  <div class="daisy-table-scroll" style="max-height: $maxHeight; overflow-y: auto;">
-       |    <table class="$tableCls" data-table-key="$path">
+       |    <table class="$tableCls" data-table-key="$path"
+       |           data-selection-key="${esc(effSelectionKey)}">
        |      <thead>
-       |        <tr>${columns.map(c => headerCell(path, c, p)).mkString}</tr>
+       |        <tr>$headerCells</tr>
        |        $filterRow
        |      </thead>
        |      <tbody>
-       |        ${p.rows.map(r => row(r, columns, rowCells, cellClasses, detailUrl, rowMode)).mkString}
+       |        $bodyRows
        |      </tbody>
        |    </table>
        |  </div>
@@ -135,11 +160,6 @@ object HtmxTable:
     val style = c.width.map(w => s"""style="width:$w"""").getOrElse("")
     val fid   = s"filter-${keyFragment(path)}-${c.key}"
 
-    // Shared attributes for all filter inputs:
-    //  - hx-preserve keeps the live DOM node across outerHTML swaps so focus,
-    //    caret position and the user's typed value survive re-renders.
-    //  - hx-sync aborts any in-flight request when a new one starts, which
-    //    prevents a slow "67" response from overwriting a fast "6786v".
     val common =
       s"""data-filter-input
          |id="$fid"
@@ -164,8 +184,6 @@ object HtmxTable:
              |       hx-trigger="input changed delay:400ms, search" />""".stripMargin
 
         case FilterKind.Number =>
-          // `input` fires on paste and clear too. `change` fires on blur/Enter
-          // so a complete number is applied without waiting for the debounce.
           s"""<input type="number"
              |       class="daisy-input daisy-input-xs daisy-table-filter-input num"
              |       $common
@@ -224,13 +242,16 @@ object HtmxTable:
        |</th>""".stripMargin
 
   // ── body row ───────────────────────────────────────────────────────────
+
   private def row[A](
-                      r: A,
-                      columns: List[Column],
-                      rowCells: A => List[String],
+                      r:           A,
+                      columns:     List[Column],
+                      rowCells:    A => List[String],
                       cellClasses: A => List[String],
-                      detailUrl: A => String,
-                      mode: RowMode
+                      detailUrl:   A => String,
+                      mode:        RowMode,
+                      selectable:  Boolean,
+                      rowIdFn:     A => String
                     ): String =
     val attrs = mode match
       case RowMode.Navigate =>
@@ -238,30 +259,39 @@ object HtmxTable:
       case RowMode.Fetch(target) =>
         s"""hx-get="${detailUrl(r)}" hx-target="$target" hx-swap="outerHTML" style="cursor:pointer;" """
 
-    val cells = rowCells(r)
-    val cls = cellClasses(r)
+    val id   = rowIdFn(r)
+    val cls  = cellClasses(r)
+    val dataId = if id.nonEmpty then s"""data-row-id="${esc(id)}" """ else ""
 
-    s"""<tr class="daisy-table-row" $attrs>
-       |  ${
-      cells.zipWithIndex.map { case (c, i) =>
+    val selectCell =
+      if !selectable then ""
+      else if id.isEmpty then """<td class="td-select"></td>"""
+      else
+        s"""<td class="td-select">
+           |  <input type="checkbox" class="row-select" data-row-id="${esc(id)}" />
+           |</td>""".stripMargin
+
+    val bodyCells =
+      rowCells(r).zipWithIndex.map { case (c, i) =>
         val userCls = cls.lift(i).getOrElse("")
-        val col = columns.lift(i)
-        val colCss = col.map(_.cssClass).getOrElse("")
+        val col     = columns.lift(i)
+        val colCss  = col.map(_.cssClass).getOrElse("")
         val combinedCls = (userCls + " " + colCss).trim
 
         val (cellCls, inner) = col.map(_.kind).getOrElse(ColumnKind.Text) match
           case ColumnKind.Bool =>
             val checked = if c == "true" then " checked" else ""
-            val klass = (combinedCls + " bool-cell").trim
-            (klass, s"""<input type="checkbox" tabindex="-1" aria-readonly="true"$checked />""")
+            ((combinedCls + " bool-cell").trim,
+              s"""<input type="checkbox" tabindex="-1" aria-readonly="true"$checked />""")
           case ColumnKind.Text =>
             (combinedCls, esc(c))
 
         s"""<td class="$cellCls" data-col-key="${esc(col.map(_.key).getOrElse(""))}">$inner</td>"""
       }.mkString
-    }
-       |</tr>""".stripMargin
 
+    s"""<tr class="daisy-table-row" $dataId$attrs>
+       |  $selectCell$bodyCells
+       |</tr>""".stripMargin
 
   // ── pager ──────────────────────────────────────────────────────────────
 

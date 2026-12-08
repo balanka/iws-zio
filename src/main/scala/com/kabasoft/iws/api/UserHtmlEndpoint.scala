@@ -29,38 +29,54 @@ object UserHtmlEndpoint:
       department = params.getOrElse("department", existing.department),
       menu       = params.getOrElse("menu", existing.menu))
 
+  private def orderingFor(key: String): Option[Ordering[User]] =
+    key match
+      case "id"        => Some(Ordering.by(_.id))
+      case "userName"  => Some(Ordering.by(_.userName))
+      case "firstName" => Some(Ordering.by(_.firstName))
+      case "lastName"  => Some(Ordering.by(_.lastName))
+      case "email"     => Some(Ordering.by(_.email))
+      case _           => None
+
+  private def searchText(u: User, q: String): Boolean =
+    u.userName.toLowerCase.contains(q.toLowerCase) || u.lastName.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(u: User, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"        => u.id.toString.contains(v)
+        case "userName"  => u.userName.toLowerCase.contains(v)
+        case "firstName" => u.firstName.toLowerCase.contains(v)
+        case "lastName"  => u.lastName.toLowerCase.contains(v)
+        case "email"     => u.email.toLowerCase.contains(v)
+        case _           => true
+
   private val listGet: Route[UserRepository, Response] =
     Method.GET / "html" / "user-list" / string("company") ->
       handler { (company: String, req: Request) =>
-        val page  = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
-        val query = req.queryParam("q").getOrElse("")
-        val size  = req.queryParam("size").flatMap(_.toIntOption)
-          .filter(HtmxTable.pageSizes.contains).getOrElse(20)
-        val sort  = req.queryParam("sort").map(HtmxTable.Page.parseSort)
-          .filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
-        UserRepository.all((ModelId.USER.modelid, company)).map { all =>
-          val filtered =
-            if query.isEmpty then all
-            else all.filter(u => u.userName.toLowerCase.contains(query.toLowerCase) ||
-              u.lastName.toLowerCase.contains(query.toLowerCase))
-          val sorted = filtered.sortWith { (x, y) =>
-            val cmp = sort.iterator.map { case (key, dir) =>
-              val c = key match
-                case "userName"  => x.userName.trim.compareTo(y.userName.trim)
-                case "firstName" => x.firstName.trim.compareTo(y.firstName.trim)
-                case "lastName"  => x.lastName.trim.compareTo(y.lastName.trim)
-                case "email"     => x.email.trim.compareTo(y.email.trim)
-                case _           => x.id.compareTo(y.id)
-              if dir == "desc" then -c else c
-            }.find(_ != 0).getOrElse(0)
-            cmp < 0
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(List("id", "userName", "firstName", "lastName", "email"), req.queryParam)
+
+        UserRepository.all((ModelId.USER.modelid, company))
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+            HtmxResponse.html(
+              UserListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                company,
+                query,
+                filterValues = filters
+              )
+            )
           }
-          val slice = sorted.slice(page * size, page * size + size)
-          HtmxResponse.html(
-            UserListView.render(
-              HtmxTable.Page(slice, page, size, sorted.size.toLong, sort),
-              company, query))
-        }.catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formNew: Route[Any, Response] =

@@ -1,21 +1,14 @@
 package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{ModelId, Store}
-import com.kabasoft.iws.repository.{
-  AccountRepository,
-  MasterfileRepository,
-  StockRepository,
-  StoreRepository
-}
+import com.kabasoft.iws.repository.{AccountRepository, MasterfileRepository, StockRepository, StoreRepository}
 import zio._
 import zio.http._
 
 object StoreHtmlEndpoint:
 
-  // The masterfile lists and the stock list the form needs.
   type FormEnv = AccountRepository & MasterfileRepository & StockRepository
   type Repos   = StoreRepository & FormEnv
-
 
   private def blank(company: String): Store =
     Store(
@@ -28,8 +21,6 @@ object StoreHtmlEndpoint:
       company     = company,
       stocks      = Nil)
 
-  // `stocks` is intentionally not read from the params — the Stocks
-  // sub-grid is read-only.
   private def applyParams(existing: Store, params: Map[String, String]): Store =
     existing.copy(
       id          = params.getOrElse("id_display", existing.id),
@@ -47,46 +38,50 @@ object StoreHtmlEndpoint:
       stocks <- StockRepository.getByStore(s.id, ModelId.STOCK.modelid, s.company)
     } yield StoreFormView.render(s.copy(stocks = stocks), accs, ccs, mode)
 
+  private def orderingFor(key: String): Option[Ordering[Store]] =
+    key match
+      case "id"          => Some(Ordering.by(_.id))
+      case "name"        => Some(Ordering.by(_.name))
+      case "description" => Some(Ordering.by(_.description))
+      case "costcenter"  => Some(Ordering.by(_.costcenter))
+      case _             => None
+
+  private def searchText(s: Store, q: String): Boolean =
+    s.id.contains(q) || s.name.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(s: Store, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"          => s.id.contains(v)
+        case "name"        => s.name.toLowerCase.contains(v)
+        case "description" => s.description.toLowerCase.contains(v)
+        case "costcenter"  => s.costcenter.toLowerCase.contains(v)
+        case _             => true
+
   private val listGet: Route[StoreRepository, Response] =
     Method.GET / "html" / "store-list" / string("company") ->
       handler { (company: String, req: Request) =>
-        val page  = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
-        val query = req.queryParam("q").getOrElse("")
-        val size  = req.queryParam("size").flatMap(_.toIntOption)
-          .filter(HtmxTable.pageSizes.contains).getOrElse(20)
-        val sort  = req.queryParam("sort")
-          .map(HtmxTable.Page.parseSort)
-          .filter(_.nonEmpty)
-          .getOrElse(HtmxTable.Page.defaultSort)
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(List("id", "name", "description", "costcenter"), req.queryParam)
 
-        StoreRepository
-          .all((ModelId.STORE.modelid, company))
+        StoreRepository.all((ModelId.STORE.modelid, company))
           .map { all =>
-            val filtered =
-              if query.isEmpty then all
-              else all.filter(s =>
-                s.id.contains(query) ||
-                  s.name.toLowerCase.contains(query.toLowerCase))
-            val sorted = filtered.sortWith { (x, y) =>
-              val cmp = sort.iterator
-                .map { case (key, dir) =>
-                  val c = key match
-                    case "name"        => x.name.trim.compareTo(y.name.trim)
-                    case "description" => x.description.trim.compareTo(y.description.trim)
-                    case "costcenter"  => x.costcenter.trim.compareTo(y.costcenter.trim)
-                    case _             => x.id.trim.compareTo(y.id.trim)
-                  if dir == "desc" then -c else c
-                }
-                .find(_ != 0)
-                .getOrElse(0)
-              cmp < 0
-            }
-            val slice = sorted.slice(page * size, page * size + size)
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
               StoreListView.render(
-                HtmxTable.Page(slice, page, size, sorted.size.toLong, sort),
+                HtmxTable.Page(slice, page, size, total, sort),
                 company,
-                query))
+                query,
+                filterValues = filters
+              )
+            )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
@@ -107,7 +102,7 @@ object StoreHtmlEndpoint:
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         (for {
           s    <- StoreRepository.getById((id, modelid, company))
-          html <- renderStore(s)          // mode = "view"
+          html <- renderStore(s)
         } yield HtmxResponse.html(html))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
@@ -117,8 +112,7 @@ object StoreHtmlEndpoint:
       handler { (req: Request) =>
         HtmxEndpoint.saveForm(
           req,
-          load   = (id, modelid, company) =>
-            StoreRepository.getById((id, modelid, company)),
+          load   = (id, modelid, company) => StoreRepository.getById((id, modelid, company)),
           update = (existing: Store, params) => applyParams(existing, params),
           save   = (s: Store) => StoreRepository.modify(s),
           render = (s: Store) => renderStore(s))

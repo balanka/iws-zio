@@ -832,4 +832,24 @@ object HtmxCss:
       |    }
       |    .financials-form .collapsible-content { background: #fef8ec; }
       |
+      | /* Selection column */
+      |   .daisy-table .th-select,
+      |   .daisy-table .td-select {
+      |     width: 32px;
+      |     text-align: center;
+      |     vertical-align: middle;
+      |     padding: 2px 4px !important;
+      |   }
+      |   .daisy-table input.row-select,
+      |   .daisy-table input.row-select-all {
+      |     margin: 0;
+      |     cursor: pointer;
+      |     accent-color: #1976d2;
+      |     width: 14px;
+      |     height: 14px;
+      |     vertical-align: middle;
+      |   }
+      |   .daisy-table tr.daisy-table-row.row-selected {background: #e3f2fd !important; }
+      |   .daisy-table tr.daisy-table-row.row-selected:hover { background: #bbdefb !important;}
+      |   
       |""".stripMargin

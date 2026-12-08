@@ -44,35 +44,33 @@ object TransactionListView:
   def render(
               page:         HtmxTable.Page[Transaction],
               company:      String,
+              modelid:Int,
               query:        String,
               filterValues: Map[String, String] = Map.empty,
-              rowMode:      HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#transaction-form")
+              rowMode: HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#transaction-form")
             ): String =
     HtmxTable.render(
-      path      = "/html/transaction-list",
-      columns   = columns,
-      p         = page,
-      rowCells  = (t: Transaction) => List(
+      path         = s"/html/transaction-list",
+      columns      = columns,
+      p            = page,
+      rowCells     = t => List(
         t.id.toString,
         t.oid,
-        t.modelid.toString,
-        t.period.toString,
-        t.contact,
-        t.account,
-        t.store,
         t.text,
-        total(t),
+        Format.money(
+          t.lines.map(_.amount).foldLeft(java.math.BigDecimal.ZERO)(_.add(_)),
+          t.lines.headOption.map(_.currency).getOrElse("EUR")
+        ),
+          
+        //Format.money(total(t), t.lines.headOption.map(_.currency).getOrElse("EUR")),
         t.posted.toString
       ),
-      cellClasses = (_: Transaction) => List(
-        "", "", "", "", "", "", "", "",
-        "num-cell",
-        ""
-      ),
-      detailUrl = (t: Transaction) =>
-        s"/html/transaction/${t.id}/${t.modelid}/${t.company}",
+      cellClasses  = _ => List("", "", "", "num-cell", ""),
+      detailUrl    = t => s"/html/transaction/${t.id}/${t.modelid}/${t.company}",
       query        = query,
-      rowMode      = rowMode,
       filterValues = filterValues,
-      maxHeight    = "calc(100vh - 500px)"
+      selectable   = true,
+      rowId        = (t: Transaction) => t.id.toString,
+      rowMode      = rowMode,
+      selectionKey = s"transaction:$modelid:$company"
     )

@@ -13,6 +13,7 @@ object FmoduleListView:
 
   def render(
               page: HtmxTable.Page[Fmodule], company: String, query: String,
+              filterValues: Map[String, String] = Map.empty,
               rowMode: HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#fmodule-form"),
               detailFn: Fmodule => String = m => s"/html/fmodule/${m.id}/${m.modelid}/${m.company}"
             ): String =
@@ -23,5 +24,7 @@ object FmoduleListView:
       rowCells  = m => List(m.id.toString, m.name, m.parent, m.description),
       detailUrl = detailFn,
       query     = query,
-      rowMode   = rowMode
+      rowMode   = rowMode,
+      rowId = (a: Fmodule) => a.id.toString,
+      selectionKey = s"fmodule:$company"
     )

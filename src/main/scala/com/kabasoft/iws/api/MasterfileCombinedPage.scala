@@ -1,12 +1,23 @@
 package com.kabasoft.iws.api
 
-import com.kabasoft.iws.domain.Masterfile
+import com.kabasoft.iws.domain.{Masterfile, ModelId}
 import com.kabasoft.iws.domain.AppError.RepositoryError
 import com.kabasoft.iws.repository.MasterfileRepository
 import zio._
 import zio.http._
 
 object MasterfileCombinedPage:
+
+  // Map the URL prefix to the correct modelid
+  private def modelIdFor(prefix: String): Int = prefix match
+    case "qty"          => ModelId.QUANTITY_UNIT.modelid
+    case "bank"         => ModelId.BANK.modelid
+    case "currency"     => ModelId.CURRENCY.modelid
+    case "accountClass" => ModelId.ACCOUNT_CLASS.modelid
+    case "accountGroup" => ModelId.ACCOUNT_GROUP.modelid
+    case "cc" => ModelId.COST_CEMTER.modelid
+    // Add other masterfile prefixes here as needed
+    case _              => -1
 
   private def buildBody(
                          modelid: Int,
@@ -21,31 +32,10 @@ object MasterfileCombinedPage:
 
       val formHtml = MasterfileFormView.render(
         Masterfile(id = "", modelid = modelid, company = company))
+
       val listHtml = MasterfileListView.render(page, modelid, company, "")
+
       Html.getX("masterfile", modelid, company, formHtml, listHtml)
-//      s"""
-//         |<div class="container mx-auto max-w-5xl">
-//         |  <div class="htmx-page-wrapper">
-//         |
-//         |    ${HtmxToolbar.render("masterfile", modelid, company)}
-//         |
-//         |    <div id="masterfile-form-card" class="daisy-card bg-base-100 shadow-sm">
-//         |      <div class="daisy-card-body compact">
-//         |        <div class="daisy-card-content">
-//         |          <div id="masterfile-form">$formHtml</div>
-//         |        </div>
-//         |      </div>
-//         |    </div>
-//         |
-//         |    <div id="masterfile-list-card" class="daisy-card bg-base-100 shadow-sm">
-//         |      <div class="daisy-card-body compact">
-//         |        <div class="daisy-card-content">$listHtml</div>
-//         |      </div>
-//         |    </div>
-//         |
-//         |  </div>
-//         |</div>
-//         |""".stripMargin
     }
 
   private def render(modelid: Int, company: String, title: String)
@@ -60,17 +50,23 @@ object MasterfileCombinedPage:
       .map(bodyHtml => HtmxResponse.htmlNoCache(bodyHtml))
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
+  // ✅ Matches: /qty-combined-htmx/1000
   private val pageGet: Route[MasterfileRepository, Response] =
-    Method.GET / "masterfile-combined-htmx" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, req: Request) =>
+    Method.GET / string("prefixCombinedHtmx") / string("company") ->
+      handler { (prefixCombinedHtmx: String, company: String, req: Request) =>
+        val prefix  = prefixCombinedHtmx.stripSuffix("-combined-htmx")
+        val modelid = modelIdFor(prefix)
         val lang  = Messages.langFrom(req.rawHeader("accept-language"))
         val title = Messages.masterfileTitle(modelid, lang)
         render(modelid, company, title)
       }
 
+  // ✅ Matches: /html/qty-combined/1000
   private val fragmentGet: Route[MasterfileRepository, Response] =
-    Method.GET / "html" / "masterfile-combined" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, req: Request) =>
+    Method.GET / "html" / string("prefixCombined") / string("company") ->
+      handler { (prefixCombined: String, company: String, req: Request) =>
+        val prefix  = prefixCombined.stripSuffix("-combined")
+        val modelid = modelIdFor(prefix)
         val lang  = Messages.langFrom(req.rawHeader("accept-language"))
         val title = Messages.masterfileTitle(modelid, lang)
         renderFragment(modelid, company, title)

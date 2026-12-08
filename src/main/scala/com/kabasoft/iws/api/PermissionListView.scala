@@ -13,6 +13,7 @@ object PermissionListView:
 
   def render(
               page: HtmxTable.Page[Permission], company: String, query: String,
+              filterValues: Map[String, String] = Map.empty,
               rowMode: HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#permission-form"),
               detailFn: Permission => String = p => s"/html/permission/${p.id}/${p.modelid}/${p.company}"
             ): String =
@@ -23,5 +24,8 @@ object PermissionListView:
       rowCells  = p => List(p.id.toString, p.name, p.short, p.description),
       detailUrl = detailFn,
       query     = query,
-      rowMode   = rowMode
+      filterValues = filterValues,
+      rowMode   = rowMode,
+      rowId = (a: Permission) => a.id.toString,
+      selectionKey = s"permission:$company"
     )

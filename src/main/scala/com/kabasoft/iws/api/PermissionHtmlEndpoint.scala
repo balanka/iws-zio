@@ -25,37 +25,52 @@ object PermissionHtmlEndpoint:
       description = params.getOrElse("description", existing.description),
       short       = params.getOrElse("short", existing.short))
 
+  private def orderingFor(key: String): Option[Ordering[Permission]] =
+    key match
+      case "id"          => Some(Ordering.by(_.id))
+      case "name"        => Some(Ordering.by(_.name))
+      case "short"       => Some(Ordering.by(_.short))
+      case "description" => Some(Ordering.by(_.description))
+      case _             => None
+
+  private def searchText(p: Permission, q: String): Boolean =
+    p.id.toString.contains(q) || p.name.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(p: Permission, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"          => p.id.toString.contains(v)
+        case "name"        => p.name.toLowerCase.contains(v)
+        case "short"       => p.short.toLowerCase.contains(v)
+        case "description" => p.description.toLowerCase.contains(v)
+        case _             => true
+
   private val listGet: Route[PermissionRepository, Response] =
     Method.GET / "html" / "permission-list" / string("company") ->
       handler { (company: String, req: Request) =>
-        val page  = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
-        val query = req.queryParam("q").getOrElse("")
-        val size  = req.queryParam("size").flatMap(_.toIntOption)
-          .filter(HtmxTable.pageSizes.contains).getOrElse(20)
-        val sort  = req.queryParam("sort").map(HtmxTable.Page.parseSort)
-          .filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
-        PermissionRepository.all((ModelId.PERMISSION.modelid, company)).map { all =>
-          val filtered =
-            if query.isEmpty then all
-            else all.filter(p => p.id.toString.contains(query) ||
-              p.name.toLowerCase.contains(query.toLowerCase))
-          val sorted = filtered.sortWith { (x, y) =>
-            val cmp = sort.iterator.map { case (key, dir) =>
-              val c = key match
-                case "name"        => x.name.trim.compareTo(y.name.trim)
-                case "short"       => x.short.trim.compareTo(y.short.trim)
-                case "description" => x.description.trim.compareTo(y.description.trim)
-                case _             => x.id.compareTo(y.id)
-              if dir == "desc" then -c else c
-            }.find(_ != 0).getOrElse(0)
-            cmp < 0
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(List("id", "name", "short", "description"), req.queryParam)
+
+        PermissionRepository.all((ModelId.PERMISSION.modelid, company))
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+            HtmxResponse.html(
+              PermissionListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                company,
+                query,
+                filterValues = filters
+              )
+            )
           }
-          val slice = sorted.slice(page * size, page * size + size)
-          HtmxResponse.html(
-            PermissionListView.render(
-              HtmxTable.Page(slice, page, size, sorted.size.toLong, sort),
-              company, query))
-        }.catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formNew: Route[Any, Response] =

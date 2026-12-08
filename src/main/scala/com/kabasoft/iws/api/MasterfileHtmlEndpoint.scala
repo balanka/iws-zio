@@ -17,42 +17,60 @@ object MasterfileHtmlEndpoint:
       description = params.getOrElse("description", existing.description),
       parent      = params.getOrElse("parent", existing.parent))
 
+  // ── Sorting/Filtering Helpers ──────────────────────────────────────────
+  private def orderingFor(key: String): Option[Ordering[Masterfile]] =
+    key match
+      case "id"          => Some(Ordering.by(_.id))
+      case "name"        => Some(Ordering.by(_.name))
+      case "description" => Some(Ordering.by(_.description))
+      case "parent"      => Some(Ordering.by(_.parent))
+      case _             => None
+
+  private def searchText(m: Masterfile, q: String): Boolean =
+    m.id.contains(q) || m.name.toLowerCase.contains(q.toLowerCase)
+
+  private def matches(m: Masterfile, key: String, value: String): Boolean =
+    if value.isEmpty then true
+    else
+      val v = value.trim.toLowerCase
+      key match
+        case "id"          => m.id.contains(v)
+        case "name"        => m.name.toLowerCase.contains(v)
+        case "description" => m.description.toLowerCase.contains(v)
+        case "parent"      => m.parent.toLowerCase.contains(v)
+        case _             => true
+
   private val listGet: Route[MasterfileRepository, Response] =
     Method.GET / "html" / "masterfile-list" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, req: Request) =>
-        val page  = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
-        val query = req.queryParam("q").getOrElse("")
-        val size  = req.queryParam("size").flatMap(_.toIntOption)
-          .filter(HtmxTable.pageSizes.contains).getOrElse(20)
-        val sort  = req.queryParam("sort").map(HtmxTable.Page.parseSort)
-          .filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
+        val query   = req.queryParam("q").getOrElse("")
+        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(List("id", "name", "description", "parent"), req.queryParam)
 
-        MasterfileRepository.all((modelid, company)).map { all =>
-          val filtered =
-            if query.isEmpty then all
-            else all.filter(m => m.id.contains(query) ||
-              m.name.toLowerCase.contains(query.toLowerCase))
-          val sorted = filtered.sortWith { (x, y) =>
-            val cmp = sort.iterator.map { case (key, dir) =>
-              val c = key match
-                case "name"        => x.name.trim.compareTo(y.name.trim)
-                case "description" => x.description.trim.compareTo(y.description.trim)
-                case "parent"      => x.parent.trim.compareTo(y.parent.trim)
-                case _             => x.id.trim.compareTo(y.id.trim)
-              if dir == "desc" then -c else c
-            }.find(_ != 0).getOrElse(0)
-            cmp < 0
+        MasterfileRepository.all((modelid, company))
+          .map { all =>
+            val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
+            val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
+            val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
+
+            HtmxResponse.html(
+              MasterfileListView.render(
+                HtmxTable.Page(slice, page, size, total, sort),
+                modelid,
+                company,
+                query,
+                filterValues = filters
+              )
+            )
           }
-          val slice = sorted.slice(page * size, page * size + size)
-          HtmxResponse.html(
-            MasterfileListView.render(
-              HtmxTable.Page(slice, page, size, sorted.size.toLong, sort),
-              modelid, company, query))
-        }.catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formNew: Route[Any, Response] =
-    Method.GET / "html" / "masterfile" / "new" / int("modelid") / string("company") ->
+    // ✅ Changed from /new to /new-form to match React
+    Method.GET / "html" / "masterfile" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, _: Request) =>
         ZIO.succeed(HtmxResponse.html(
           MasterfileFormView.render(blank(modelid, company), mode = "create")))
@@ -70,12 +88,12 @@ object MasterfileHtmlEndpoint:
     Method.PUT / "html" / "masterfile" ->
       handler { (req: Request) =>
         (for {
-          body    <- req.body.asString
-          params   = HtmxResponse.parseForm(body)
-          mode     = params.getOrElse("mode", "view")
-          id       = params.getOrElse("id", "")
-          modelid  = params.get("modelid").flatMap(_.toIntOption).getOrElse(-1)
-          company  = params.getOrElse("company", "")
+          body     <- req.body.asString
+          params    = HtmxResponse.parseForm(body)
+          mode      = params.getOrElse("mode", "view")
+          id        = params.getOrElse("id", "")
+          modelid   = params.get("modelid").flatMap(_.toIntOption).getOrElse(-1)
+          company   = params.getOrElse("company", "")
           existing <- if mode == "create" then ZIO.succeed(blank(modelid, company))
           else MasterfileRepository.getById((id, modelid, company))
           toSave    = applyParams(existing, params)

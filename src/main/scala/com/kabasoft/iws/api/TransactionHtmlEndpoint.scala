@@ -18,6 +18,8 @@ object TransactionHtmlEndpoint:
       PartnerRepository & StoreRepository & TransactionRepository &
       TransactionService & VatRepository & FormLists.Cache
 
+  // ── helpers ────────────────────────────────────────────────────────────
+
   private def orderingFor(key: String): Option[Ordering[Transaction]] =
     key match
       case "id" => Some(Ordering.by(_.id.toLong))
@@ -129,11 +131,10 @@ object TransactionHtmlEndpoint:
       posted = false, modelid = modelid,
       company = company, text = "", footText = "", lines = Nil)
 
-  // ── Shared loaders ─────────────────────────────────────────────────────
+  // ── shared loaders ─────────────────────────────────────────────────────
   private def loadLists(company: String): ZIO[FormEnv, RepositoryError, FormLists.FormData] =
     FormLists.loadWithArticlesAndVats(company, ModelId.TRANSACTION.modelid)
 
-  
   private def loadCandidates(company: String, modelid: Int)
   : ZIO[TransactionRepository, Nothing, List[Transaction]] =
     if modelid <= 0 || company.isEmpty then ZIO.succeed(Nil)
@@ -142,13 +143,38 @@ object TransactionHtmlEndpoint:
         .map(_.sortBy(-_.id).take(50))
         .catchAll(_ => ZIO.succeed(Nil))
 
-  // ── Routes ─────────────────────────────────────────────────────────────
+  private def renderView(
+                          t:          Transaction,
+                          modelid:    Int,
+                          company:    String,
+                          trigger:    Boolean = true
+                        ): ZIO[FormEnv, RepositoryError, Response] =
+    for {
+      data       <- loadLists(company)
+      candidates <- loadCandidates(company, modelid)
+    } yield {
+      val html = TransactionFormView.render(
+        t                  = t,
+        fmodules           = data.fmodules,
+        stores             = data.stores,
+        accounts           = data.accounts,
+        articles           = data.articles,
+        vats               = data.vats,
+        contacts           = data.contacts,
+        copyFromCandidates = candidates,
+        mode               = "view",
+        title              = "Transaction")
+      if trigger then HtmxResponse.htmlWithTrigger(html, "iws:list-refresh")
+      else HtmxResponse.html(html)
+    }
 
+  // ── routes ─────────────────────────────────────────────────────────────
+
+  /** POST-free "create" form: GET /html/transaction/new-form/:modelid/:company
+   *  (path params, so the toolbar can call it directly). */
   private val formNew: Route[FormEnv, Response] =
-    Method.GET / "html" / "transaction" / "new-form" ->
-      handler { (req: Request) =>
-        val modelid = req.queryParam("modelid").flatMap(_.toIntOption).getOrElse(-1)
-        val company = req.queryParam("company").getOrElse("")
+    Method.GET / "html" / "transaction" / "new-form" / int("modelid") / string("company") ->
+      handler { (modelid: Int, company: String, _: Request) =>
         (for {
           data       <- loadLists(company)
           candidates <- loadCandidates(company, modelid)
@@ -173,21 +199,9 @@ object TransactionHtmlEndpoint:
         id.toLongOption match
           case Some(lid) =>
             (for {
-              t          <- TransactionRepository.getById((lid, modelid, company))
-              data       <- loadLists(company)
-              candidates <- loadCandidates(company, modelid)
-            } yield HtmxResponse.html(
-              TransactionFormView.render(
-                t                  = t,
-                fmodules           = data.fmodules,
-                stores             = data.stores,
-                accounts           = data.accounts,
-                articles           = data.articles,
-                vats               = data.vats,
-                contacts           = data.contacts,
-                copyFromCandidates = candidates,
-                mode               = "view",
-                title              = "Transaction")))
+              t <- TransactionRepository.getById((lid, modelid, company))
+              r <- renderView(t, modelid, company, trigger = false)
+            } yield r)
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None => ZIO.succeed(Response.status(Status.BadRequest))
       }
@@ -226,8 +240,8 @@ object TransactionHtmlEndpoint:
     Method.PUT / "html" / "transaction" ->
       handler { (req: Request) =>
         (for {
-          body <- req.body.asString
-          params = HtmxResponse.parseForm(body)
+          body   <- req.body.asString
+          params  = HtmxResponse.parseForm(body)
 
           rawMode = params.getOrElse("mode", "view")
           company = params.getOrElse("company", "").trim
@@ -245,7 +259,7 @@ object TransactionHtmlEndpoint:
               .orElse(params.get("modelid").flatMap(_.toIntOption).filter(_ > 0))
 
           modelid = modelid0.getOrElse(ModelId.TRANSACTION.modelid)
-          mode = if rawMode == "create" || lookupId.isEmpty then "create" else "view"
+          mode    = if rawMode == "create" || lookupId.isEmpty then "create" else "view"
 
           data <- loadLists(company)
 
@@ -261,7 +275,7 @@ object TransactionHtmlEndpoint:
 
           toSave = applyParams(existing, params, data.vats)
 
-          fresh  <- if mode == "create" then TransactionRepository.create(toSave)
+          fresh <- if mode == "create" then TransactionRepository.create(toSave)
           else
             for {
               _ <- TransactionRepository.modify(toSave)
@@ -272,24 +286,59 @@ object TransactionHtmlEndpoint:
                     s"Modified transaction id=${toSave.id} modelid=$modelid company=$company, but it could not be reloaded")))
             } yield t
 
-          candidates <- loadCandidates(company, modelid)
-        } yield HtmxResponse.htmlWithTrigger(
-          TransactionFormView.render(
-            t                  = fresh,
-            fmodules           = data.fmodules,
-            stores             = data.stores,
-            accounts           = data.accounts,
-            articles           = data.articles,
-            vats               = data.vats,
-            contacts           = data.contacts,
-            copyFromCandidates = candidates,
-            mode               = "view",
-            title              = "Transaction"),
-          "iws:list-refresh"))
+          r <- renderView(fresh, modelid, company)
+        } yield r)
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
+  /** Cancel (like TransactionEndpoint.trCanceln):
+   *  PUT /html/transaction/cancel/:id/:modelid/:company
+   *  → TransactionRepository.create(t.cancel) */
+  private val formCancel: Route[FormEnv, Response] =
+    Method.PUT / "html" / "transaction" / "cancel" / string("id") / int("modelid") / string("company") ->
+      handler { (id: String, modelid: Int, company: String, _: Request) =>
+        id.toLongOption match
+          case Some(lid) =>
+            (for {
+              t         <- TransactionRepository.getById((lid, modelid, company))
+              cancelled <- TransactionRepository.create(t.cancel)
+              r         <- renderView(cancelled, modelid, company)
+            } yield r)
+              .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          case None => ZIO.succeed(Response.status(Status.BadRequest))
+      }
 
+  /** Post one (like TransactionEndpoint.trPostAll with a single id):
+   *  PUT /html/transaction/post/:id/:modelid/:company */
+  private val formPost: Route[FormEnv, Response] =
+    Method.PUT / "html" / "transaction" / "post" / string("id") / int("modelid") / string("company") ->
+      handler { (id: String, modelid: Int, company: String, _: Request) =>
+        id.toLongOption match
+          case Some(lid) =>
+            (for {
+              _ <- TransactionService.postAll(List((lid, modelid)), company)
+              t <- TransactionRepository.getById((lid, modelid, company))
+              r <- renderView(t, modelid, company)
+            } yield r)
+              .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+          case None => ZIO.succeed(Response.status(Status.BadRequest))
+      }
+
+  /** Post all unposted of a modelid:
+   *  PUT /html/transaction/post-all/:modelid/:company */
+  private val formPostAll: Route[FormEnv, Response] =
+    Method.PUT / "html" / "transaction" / "post-all" / int("modelid") / string("company") ->
+      handler { (modelid: Int, company: String, _: Request) =>
+        (for {
+          all <- TransactionRepository.all((modelid, company))
+          ids  = all.filterNot(_.posted).map(t => (t.id, modelid))
+          _   <- if ids.isEmpty then ZIO.unit
+          else TransactionService.postAll(ids, company)
+          // show a fresh blank view-mode form
+          r   <- renderView(blank(company, modelid), modelid, company)
+        } yield r)
+          .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
+      }
 
   private val listGet: Route[FormEnv, Response] =
     Method.GET / "html" / "transaction-list" ->
@@ -324,6 +373,7 @@ object TransactionHtmlEndpoint:
                 TransactionListView.render(
                   page         = HtmxTable.Page(slice, page, size, total, sort),
                   company      = company,
+                  modelid      = modelid,
                   query        = query,
                   filterValues = filters))
             }
@@ -362,4 +412,14 @@ object TransactionHtmlEndpoint:
       }
 
   val routes: Routes[FormEnv, Response] =
-    Routes(formNew, formGet, formCopyFrom, formPut, listGet, formPrint) @@ Middleware.debug
+    Routes(
+      formNew,
+      formGet,
+      formCopyFrom,
+      formPut,
+      formCancel,
+      formPost,
+      formPostAll,
+      listGet,
+      formPrint
+    ) @@ Middleware.debug
