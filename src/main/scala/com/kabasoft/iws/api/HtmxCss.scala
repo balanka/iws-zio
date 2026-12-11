@@ -603,21 +603,33 @@ object HtmxCss:
       |    border-color: #d1d5db !important;     /* Optional: adjust border to match */
       |}
       |
-      |/* Even rows (2nd, 4th, etc.) */
-      |.subgrid-block tr:nth-child(even) input,
-      |.subgrid-block tr:nth-child(even) select,
-      |.subgrid-block tr:nth-child(even) textarea {
+      |   /* Even rows (2nd, 4th, etc.) */
+      |   .subgrid-block tr:nth-child(even) input,
+      |   .subgrid-block tr:nth-child(even) select,
+      |   .subgrid-block tr:nth-child(even) textarea {
       |    background-color: #e5e7eb !important; /* Darker grey so you can clearly see it */
       |    color: #000000 !important;
-      |}
+      |   }
       |
-      |/* Odd rows (1st, 3rd, etc.) */
-      |.subgrid-block tr:nth-child(odd) input,
-      |.subgrid-block tr:nth-child(odd) select,
-      |.subgrid-block tr:nth-child(odd) textarea {
-      |    background-color: #ffffff !important;
-      |    color: #000000 !important;
-      |}
+      |   /* Odd rows (1st, 3rd, etc.) */
+      |   .subgrid-block tr:nth-child(odd) input,
+      |   .subgrid-block tr:nth-child(odd) select,
+      |   .subgrid-block tr:nth-child(odd) textarea {
+      |     background-color: #ffffff !important;
+      |     color: #000000 !important;
+      |   }
+      |   /* Target the computed cells and their inner inputs */
+      |   .subgrid-block td.computed,
+      |   .subgrid-block td.readonly,
+      |   .subgrid-block .cell-computed,
+      |   .subgrid-block .cell-readonly {
+      |     background-color: #e5e7eb !important;
+      |   }
+      |
+      |   .subgrid-block .computed input,
+      |   .subgrid-block .readonly input {
+      |     background-color: transparent !important; /* Let the td background show */
+      |   }
       |
       |/* If HtmxSubGrid uses a wrapper div around the input */
       |.subgrid-block tr:nth-child(even) td > * {

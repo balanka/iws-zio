@@ -192,6 +192,20 @@ object HtmxFields:
        |<input id="$id" class="daisy-input daisy-input-accent num" name="$name"
        |       type="number" step="0.01" value="$value" />""".stripMargin
 
+  def numberRowA(
+                 labelTitle: String,
+                 id: String,
+                 name: String,
+                 value: String,
+                 width: String = "100%",
+                 readonly: Boolean = false
+               ): String =
+        val ro = if readonly then " readonly" else ""
+        s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
+          |<input id="$id" class="daisy-input daisy-input-accent num" name="$name"
+          |       type="number" step="0.01"  style="width: $width; box-sizing: border-box;  text-align: right;"
+          |       value="$value" />""".stripMargin
+
   // ── Text / textarea / checkbox ─────────────────────────────────────────
   def textInput(
                  id:       String,
@@ -211,6 +225,19 @@ object HtmxFields:
              ): String =
     s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
        |${textInput(id, name, value, readonly)}""".stripMargin
+
+  def textRowA(
+               labelTitle: String,
+               id: String,
+               name: String,
+               value: String,
+               readonly: Boolean = false
+             ): String =
+      val ro = if readonly then " readonly" else ""
+       s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
+         | <input id="$id-td" name=$name type="number" readonly class="daisy-input"
+         |      style="width: 100%; box-sizing: border-box;  text-align: right;"
+         |      value="${esc(value)}"$ro />"""
 
   def dateRow(
                label: String,

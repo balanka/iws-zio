@@ -162,7 +162,7 @@ object FinancialsFormView:
       open    = true,
       content =
         s"""
-           |${HtmxFields.textRow("Id",  s"$formId-id",  "id_display", t.id.toString, readonly = !isCreate)}
+           |${HtmxFields.numberRowA("Id",  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
            |${comboRow(
           label      = "Financials",
           id         = s"$formId-fmodule",
@@ -175,12 +175,9 @@ object FinancialsFormView:
           hxTrigger  = "change",
           extraClass = "filter-select"
         )}
-           |
-           |${HtmxFields.textRow("Oid", s"$formId-oid", "oid", t.oid)}
-           |<label class="label" for="$formId-td">Transaction date</label>
-           |<input id="$formId-td" name="transdate" type="date" class="daisy-input"
-           | style="max-width: 240px; width: 100%; box-sizing: border-box;"
-           |  value="${fmtDate(t.transdate)}" />
+           |${HtmxFields.numberRowA("Oid",  s"$formId-id",  "oid", t.id.toString, width ="30%", readonly = !isCreate)}
+           |$copyFromCell
+
            |
            |${comboRow(
           label   = "Cost center",
@@ -189,8 +186,8 @@ object FinancialsFormView:
           options = stores.map(s => s.id -> s"${s.id} ${s.name}"),
           value   = t.costcenter
         )}
-           |$copyFromCell
-           |
+
+           |${HtmxFields.numberRowA("Period",  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
            |${comboRow(
           label   = "Account",
           id      = s"$formId-account",
@@ -198,10 +195,11 @@ object FinancialsFormView:
           options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
           value   = t.account
         )}
-           | <label class="label" for="$formId-td">Period</label>
-           | <input id="$formId-td" name="period" type="number"  readonly class="daisy-input"
+           | <label class="label" for="$formId-td">Transaction date</label>
+           | <input id="$formId-td" name="transdate" type="date" class="daisy-input"
            | style="max-width: 240px; width: 100%; box-sizing: border-box;"
-           |  value="${t.period}" readonly />
+           |  value="${fmtDate(t.transdate)}" />
+           |  
            |
            |${comboRow(
           label   = "Contact",
