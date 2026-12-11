@@ -25,7 +25,7 @@ final case  class BankStatementRepositoryLive(postgres: Resource[Task, Session[T
 
   def sequenceName(prefix: String, models: List[BankStatement]): String = {
     val company: String = models.headOption.getOrElse(BankStatement.dummy).company
-    s"${prefix}_$company"
+    s"${prefix}$company"
   }
 
   def transact(session: Session[Task], models: List[BankStatement]): Task[Unit] =

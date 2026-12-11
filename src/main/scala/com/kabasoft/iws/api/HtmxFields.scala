@@ -189,11 +189,10 @@ object HtmxFields:
                  value: String
                ): String =
     s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
-       |<input id="$id" class="daisy-input daisy-input-xs num" name="$name"
+       |<input id="$id" class="daisy-input daisy-input-accent num" name="$name"
        |       type="number" step="0.01" value="$value" />""".stripMargin
 
   // ── Text / textarea / checkbox ─────────────────────────────────────────
-
   def textInput(
                  id:       String,
                  name:     String,

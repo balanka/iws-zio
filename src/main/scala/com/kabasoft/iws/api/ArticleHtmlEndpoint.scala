@@ -1,9 +1,9 @@
 package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{Article, ModelId}
-import com.kabasoft.iws.repository.{AccountRepository, ArticleRepository, VatRepository}
-import zio._
-import zio.http._
+import com.kabasoft.iws.repository.{AccountRepository, ArticleRepository, MasterfileRepository, VatRepository}
+import zio.*
+import zio.http.*
 
 object ArticleHtmlEndpoint:
 
@@ -78,28 +78,30 @@ object ArticleHtmlEndpoint:
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formNew: Route[AccountRepository & VatRepository, Response] =
+  private val formNew: Route[AccountRepository & VatRepository &MasterfileRepository, Response] =
     Method.GET / "html" / "article" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, _: Request) =>
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
-        } yield HtmxResponse.html(ArticleFormView.render(blank(company), accs, vats, mode = "create")))
+          units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
+        } yield HtmxResponse.html(ArticleFormView.render(blank(company), accs, vats, units, mode = "create")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formGet: Route[ArticleRepository & AccountRepository & VatRepository, Response] =
+  private val formGet: Route[ArticleRepository & AccountRepository & VatRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "article" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         (for {
           a    <- ArticleRepository.getById((id, modelid, company))
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
-        } yield HtmxResponse.html(ArticleFormView.render(a, accs, vats, mode = "view")))
+          units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
+        } yield HtmxResponse.html(ArticleFormView.render(a, accs, vats, units)))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formPut: Route[ArticleRepository & AccountRepository & VatRepository, Response] =
+  private val formPut: Route[ArticleRepository & AccountRepository & VatRepository& MasterfileRepository, Response] =
     Method.PUT / "html" / "article" ->
       handler { (req: Request) =>
         (for {
@@ -114,9 +116,10 @@ object ArticleHtmlEndpoint:
           fresh    <- ArticleRepository.getById((toSave.id, modelid, company))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats     <- VatRepository.all((ModelId.VAT.modelid, company))
-        } yield HtmxResponse.html(ArticleFormView.render(fresh, accs, vats, mode = "view")))
+          units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
+        } yield HtmxResponse.html(ArticleFormView.render(fresh, accs, vats, units)))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  val routes: Routes[ArticleRepository & AccountRepository & VatRepository, Response] =
+  val routes: Routes[ArticleRepository & AccountRepository & VatRepository&MasterfileRepository, Response] =
     Routes(listGet, formNew, formGet, formPut) @@ Middleware.debug

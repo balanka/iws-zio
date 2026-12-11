@@ -5,13 +5,15 @@ import zio.stm.*
 import zio.{UIO, *}
 import com.kabasoft.iws.domain.AccountClass.dummy
 import com.kabasoft.iws.domain.AppError.RepositoryError
-//import com.kabasoft.iws.domain.FinancialsTransaction.TYPE4
+
+import java.text.DecimalFormat
 import com.kabasoft.iws.domain.common.{getPeriod, zeroAmount}
 
 import java.util.Locale
 import java.time.{Instant, LocalDate, LocalDateTime, OffsetDateTime, ZoneId}
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
+import java.text.DecimalFormatSymbols
 import scala.collection.immutable.{::, List, Nil}
 import scala.annotation.tailrec
 import java.math.{BigDecimal, RoundingMode}
@@ -1071,6 +1073,9 @@ object BankStatement  {
       .toInstant
 
   def from(s: String, company:String): BankStatement = {
+    val symbols = DecimalFormatSymbols.getInstance(Locale.GERMANY)
+    val fmt = new DecimalFormat("#,##0.00", symbols)
+    fmt.setParseBigDecimal(true)
     val values      = s.split(FIELD_SEPARATOR)
     val companyIban = values(0)
     val bid         = -1L
@@ -1084,8 +1089,10 @@ object BankStatement  {
     val beneficiary = values(5)
     val accountno   = values(6)
     val bankCode    = values(7)
-    val amount_     = values(8).trim
-    val amount      = new BigDecimal(NUMBER_FORMAT.parse(amount_).toString)
+    val cleanedAmount     = values(8).trim.replace(".", "").replace(",", ".")
+    val amount      = new BigDecimal(cleanedAmount)
+    //val amount      = fmt.parse(cleanedAmount)//.asInstanceOf[java.math.BigDecimal]
+    //val amount      = new BigDecimal(NUMBER_FORMAT.parse(amount_).toString)
     val currency    = values(9)
     val info        = values(10)
     val posted      = false

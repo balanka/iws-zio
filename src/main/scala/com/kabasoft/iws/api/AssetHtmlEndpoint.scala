@@ -1,7 +1,7 @@
 package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{Asset, ModelId}
-import com.kabasoft.iws.repository.{AccountRepository, AssetRepository}
+import com.kabasoft.iws.repository.{AccountRepository, AssetRepository, MasterfileRepository}
 import zio._
 import zio.http._
 import java.math.BigDecimal
@@ -82,26 +82,28 @@ object AssetHtmlEndpoint:
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formNew: Route[AccountRepository, Response] =
+  private val formNew: Route[AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "asset" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, _: Request) =>
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-        } yield HtmxResponse.html(AssetFormView.render(blank(company), accs, mode = "create")))
+          currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
+        } yield HtmxResponse.html(AssetFormView.render(blank(company), accs, currencies, mode = "create")))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formGet: Route[AssetRepository & AccountRepository, Response] =
+  private val formGet: Route[AssetRepository & AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "asset" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, _: Request) =>
         (for {
           a    <- AssetRepository.getById((id, modelid, company))
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-        } yield HtmxResponse.html(AssetFormView.render(a, accs, mode = "view")))
+          currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
+        } yield HtmxResponse.html(AssetFormView.render(a, accs, currencies )))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  private val formPut: Route[AssetRepository & AccountRepository, Response] =
+  private val formPut: Route[AssetRepository & AccountRepository& MasterfileRepository, Response] =
     Method.PUT / "html" / "asset" ->
       handler { (req: Request) =>
         (for {
@@ -115,9 +117,10 @@ object AssetHtmlEndpoint:
           _        <- if mode == "create" then AssetRepository.create(toSave) else AssetRepository.modify(toSave)
           fresh    <- AssetRepository.getById((toSave.id, modelid, company))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-        } yield HtmxResponse.html(AssetFormView.render(fresh, accs, mode = "view")))
+          currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
+        } yield HtmxResponse.html(AssetFormView.render(fresh, accs, currencies)))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  val routes: Routes[AssetRepository & AccountRepository, Response] =
+  val routes: Routes[AssetRepository & AccountRepository & MasterfileRepository, Response] =
     Routes(listGet, formNew, formGet, formPut) @@ Middleware.debug

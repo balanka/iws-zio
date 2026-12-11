@@ -5,11 +5,7 @@ import HtmxFields.{comboRow, fmtDate}
 
 object TransactionFormView:
 
-  private def lineColumns(
-                           articles: List[Article],
-                           vats:     List[Vat],
-                           modelid:  Int
-                         ): List[HtmxSubGrid.Column] =
+  private def lineColumns(articles:List[Article], vats:List[Vat], modelid:Int): List[HtmxSubGrid.Column] =
     val isSales = Set(
       ModelId.SALES_ORDER.modelid,
       ModelId.SALES_INVOICE.modelid,
@@ -18,8 +14,7 @@ object TransactionFormView:
       ModelId.BILL_OF_DELIVERY.modelid
     ).contains(modelid)
 
-    val articleOptions: List[(String, String)] =
-      articles.map(a => a.id -> s"${a.id} ${a.name}")
+    val articleOptions: List[(String, String)] = articles.map(a => a.id -> s"${a.id} ${a.name}")
 
     val articleOptionData: Map[String, Map[String, String]] =
       articles.map { a =>
@@ -36,7 +31,7 @@ object TransactionFormView:
       vats.map(v => v.id -> Map("rate" -> v.percent.toString)).toMap
 
     List(
-      HtmxSubGrid.Column("id",          "Id",       "w-16", printHidden = true),
+      HtmxSubGrid.Column("id",          "Id",       "w-16", printHidden = true, hidden   = true),
       HtmxSubGrid.Column("article",     "Article",  "w-40",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = articleOptions,
@@ -145,12 +140,25 @@ object TransactionFormView:
         s"""<span class="calc-total num">${total.toString}</span>""" +
         s"""<span class="currency-suffix">${Html.esc(currencySymbol)}</span>"""
 
+    //    val footers = List(
+    //      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"),   // id
+    //      HtmxSubGrid.FooterCell(6, "", "subgrid-sum-cell"),              // article..vatCode
+    //      HtmxSubGrid.FooterCell(1, vatSumCell, "num subgrid-sum-cell"),  // vat
+    //      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"),   // duedate
+    //      HtmxSubGrid.FooterCell(1, totalCell, "num subgrid-sum-cell")    // text
+    //    )
     val footers = List(
-      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"),   // id
-      HtmxSubGrid.FooterCell(6, "", "subgrid-sum-cell"),              // article..vatCode
-      HtmxSubGrid.FooterCell(1, vatSumCell, "num subgrid-sum-cell"),  // vat
-      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"),   // duedate
-      HtmxSubGrid.FooterCell(1, totalCell, "num subgrid-sum-cell")    // text
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"), // id
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // article
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // articleName
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // quantity
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // unit
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // price
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // amount
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // vatCode
+      HtmxSubGrid.FooterCell(1, vatSumCell, "num subgrid-sum-cell"), // vat
+      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"), // duedate
+      HtmxSubGrid.FooterCell(1, totalCell, "num subgrid-sum-cell") // text
     )
 
     val lineGrid = HtmxSubGrid.render(
@@ -222,7 +230,10 @@ object TransactionFormView:
         )}
            |
            |${HtmxFields.textRow("Oid", s"$formId-oid", "oid", t.oid)}
-           |${HtmxFields.dateRow("Transaction date", s"$formId-td", "transdate", fmtDate(t.transdate))}
+           |<label class="label" for="$formId-td">Transaction date</label>
+           |<input id="$formId-td" name="transdate" type="date" class="daisy-input"
+           | style="max-width: 240px; width: 100%; box-sizing: border-box;"
+           |  value="${fmtDate(t.transdate)}" />
            |
            |${comboRow(
           label   = "Store",
@@ -240,7 +251,10 @@ object TransactionFormView:
           options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
           value   = t.account
         )}
-           |${HtmxFields.textRow("Period", s"$formId-pd", "period", t.period.toString, readonly = true)}
+           | <label class="label" for="$formId-td">Period</label>
+           | <input id="$formId-td" name="period" type="number"  readonly class="daisy-input"
+           | style="max-width: 240px; width: 100%; box-sizing: border-box;"
+           |  value="${t.period}" />
            |
            |${comboRow(
           label   = "Contact",
@@ -250,14 +264,14 @@ object TransactionFormView:
           value   = t.contact
         )}
            |${HtmxFields.checkboxRow("Posted", s"$formId-posted", "posted", t.posted)}
-           |
            |<label class="label print-foot-daisy-label" for="$formId-text">Text</label>
-           |<textarea id="$formId-text" name="text" class="daisy-textarea span-value">${Html.esc(t.text)}</textarea>
+           |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
+           | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.text)}</textarea>
            |
            |<label class="label print-foot-daisy-label" for="$formId-foot">Foot text</label>
-           |<textarea id="$formId-foot" name="footText" class="daisy-textarea span-value print-foot-daisy-label">${Html.esc(t.footText)}</textarea>
+           |<textarea id="$formId-foot" name="footText" class="daisy-textarea span-value print-foot-daisy-label"
+           | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.footText)}</textarea>
            |""".stripMargin)
-
     val linesBlock =
       s"""
          |<div class="subgrid-block">
@@ -268,7 +282,8 @@ object TransactionFormView:
     val footTextPrintBlock =
       s"""
          |<div class="print-foot-grid">
-         |<textarea id="$formId-text" name="text" class="daisy-textarea span-value">${Html.esc(t.footText)}</textarea>
+         |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
+         | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.footText)}</textarea>
          |</div>
          |""".stripMargin
 

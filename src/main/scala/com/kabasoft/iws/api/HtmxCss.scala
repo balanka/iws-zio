@@ -26,6 +26,7 @@ object HtmxCss:
       |      --btn-font:          10px;
       |      --wrapper-spacing:   0.5rem;
       |      --wrapper-pad:       0.75rem;
+      |      --subgrid-max-height: 320px;
       |    }
       |
       |    html[data-density="xdense"] {
@@ -47,6 +48,7 @@ object HtmxCss:
       |      --btn-font:          11px;
       |      --wrapper-spacing:   0.25rem;
       |      --wrapper-pad:       0.5rem;
+      |      --subgrid-max-height: 240px;
       |    }
       |
       |    html[data-density="normal"] {
@@ -68,6 +70,7 @@ object HtmxCss:
       |      --btn-font:          9px;
       |      --wrapper-spacing:   0.75rem;
       |      --wrapper-pad:       1rem;
+      |      --subgrid-max-height: 400px;
       |    }
       |
       |    html[data-density="spacious"] {
@@ -89,6 +92,7 @@ object HtmxCss:
       |      --btn-font:          14px;
       |      --wrapper-spacing:   1rem;
       |      --wrapper-pad:       1.5rem;
+      |      --subgrid-max-height: 480px;
       |    }
       |
       |    /* Page wrapper */
@@ -366,8 +370,19 @@ object HtmxCss:
       |      font-size: var(--btn-font);
       |    }
       |
-      |    /* Sub-grid */
-      |    .htmx-subgrid { width: 100%; }
+      |    /* ────────────────────────────────────────────────
+      |       Sub-grid
+      |       ──────────────────────────────────────────────── */
+      |
+      |    /* Base wrapper — overflow MUST stay visible so sticky headers work
+      |       and so the .subgrid-block scroll container can own both axes. */
+      |    .htmx-subgrid {
+      |      width: 100%;
+      |      border: 1px solid #e5e7eb;
+      |      border-radius: 4px;
+      |      background: white;
+      |      overflow: visible;
+      |    }
       |    .htmx-subgrid table { margin: 0; }
       |    .htmx-subgrid th,
       |    .htmx-subgrid td {
@@ -379,6 +394,8 @@ object HtmxCss:
       |      background: var(--color-base-100, #fff);
       |      font-size: var(--table-font);
       |    }
+      |
+      |    /* Base sizing for any input inside a subgrid (fallback) */
       |    .htmx-subgrid input.input-xs,
       |    .htmx-subgrid select.select-xs {
       |      height: var(--grid-input-height);
@@ -396,7 +413,6 @@ object HtmxCss:
       |      color: #888;
       |    }
       |    .htmx-subgrid input.fk-cell {
-      |      background: #f0f0f0;
       |      color: #666;
       |      cursor: not-allowed;
       |    }
@@ -407,6 +423,8 @@ object HtmxCss:
       |    .htmx-subgrid .subgrid-actions {
       |      width: calc(var(--btn-height) + 8px);
       |      text-align: center;
+      |      vertical-align: middle;
+      |      padding: 2px !important;
       |    }
       |    .htmx-subgrid .subgrid-actions .btn {
       |      height: var(--btn-height);
@@ -459,6 +477,188 @@ object HtmxCss:
       |      white-space: nowrap;
       |    }
       |
+      |    /* ────────────────────────────────────────────────
+      |       Subgrid — visual match with XXXListView
+      |       ──────────────────────────────────────────────── */
+      |
+      |    .htmx-subgrid .htmx-subgrid-table {
+      |      margin: 0;
+      |      width: 100%;
+      |      table-layout: auto;
+      |    }
+      |
+      |    .htmx-subgrid .htmx-subgrid-table th,
+      |    .htmx-subgrid .htmx-subgrid-table td {
+      |      padding: var(--table-cell-pad);
+      |      font-size: var(--table-font);
+      |      line-height: 1.3;
+      |      vertical-align: middle;
+      |    }
+      |
+      |    /* Sticky headers + subtle shadow exactly like the ListView */
+      |    .htmx-subgrid .htmx-subgrid-table thead th {
+      |      position: sticky;
+      |      top: 0;
+      |      z-index: 2;
+      |      background: var(--color-base-100, #fff);
+      |      box-shadow: inset 0 -1px 0 #e5e7eb;
+      |      font-size: var(--table-font);
+      |      font-weight: 600;
+      |      text-align: left;
+      |    }
+      |
+      |    /* Zebra stripes — explicit so daisyUI's :where() rule cannot lose */
+      |    .htmx-subgrid .htmx-subgrid-table tbody > tr:nth-child(even) > td {
+      |       background-color: var(--color-base-200, #f2f2f2);
+      |     }
+      |
+      |    /* Hover wins over zebra */
+      |    .htmx-subgrid .htmx-subgrid-table tbody > tr:hover > td {
+      |      background-color: #e3f2fd !important;
+      |    }
+      |
+      |    /* Inputs: sizing + transparent so zebra shows through, white on focus */
+      |    .htmx-subgrid .htmx-subgrid-table input.input-xs,
+      |    .htmx-subgrid .htmx-subgrid-table select.select-xs {
+      |      height: var(--grid-input-height);
+      |      width: 100%;
+      |      padding: 2px 6px;
+      |      font-size: var(--grid-label-size);
+      |      border: 1px solid #d8dde3;
+      |      border-radius: 3px;
+      |      background-color: #fff;
+      |      transition: background-color 0.1s ease;
+      |    }
+      |    .htmx-subgrid .htmx-subgrid-table input.input-xs:focus,
+      |    .htmx-subgrid .htmx-subgrid-table select.select-xs:focus {
+      |      background-color: #fff;
+      |      border-color: #1976d2;
+      |      outline: none;
+      |    }
+      |
+      |    /* Keep computed cells (calc-money) neutral so they don't fight zebra */
+      |    .htmx-subgrid .htmx-subgrid-table .calc-cell {
+      |      background-color: transparent;
+      |    }
+      |
+      |    /* Read-only cells (accountName, etc.) — transparent so zebra shows */
+      |    .htmx-subgrid .htmx-subgrid-table input.fk-cell {
+      |      background-color: transparent;
+      |    }
+      |
+      |    /* ────────────────────────────────────────────────
+      |       Sub-grid scroll container
+      |       ──────────────────────────────────────────────── */
+      |   /* Target all readonly inputs and computed cells inside the SubGrid */
+      |   .subgrid-block input[readonly],
+      |   .subgrid-block textarea[readonly],
+      |   .subgrid-block select[disabled],
+      |   .subgrid-block .readonly,
+      |   .subgrid-block .computed,
+      |   .subgrid-block .cell-readonly,
+      |   .subgrid-block .cell-computed {
+      |       background-color: transparent !important;
+      |       background-image: none !important;
+      |       box-shadow: none !important;
+      |   }
+      |
+      |   /* If the background is on the <td> itself */
+      |   .subgrid-block td.readonly,
+      |   .subgrid-block td.computed {
+      |        background-color: transparent !important;
+      |   }
+      |
+      |/* 1. Remove all padding from the table cells */
+      |   .subgrid-block table th,
+      |   .subgrid-block table td {
+      |       padding: 0 !important;
+      |       border-spacing: 0 !important;
+      |   }
+      |
+      |   /* 2. Remove margins, force inputs to stretch 100%, and keep a tiny inner padding */
+      |    .subgrid-block table td input,
+      |    .subgrid-block table td select,
+      |    .subgrid-block table td textarea,
+      |    .subgrid-block table td div,
+      |    .subgrid-block table td span {
+      |       margin: 0 !important;
+      |       width: 100% !important;
+      |       box-sizing: border-box !important;
+      |         /* Keeps a tiny 4px padding inside the input so text doesn't touch the border */
+      |       padding-left: 4px !important;
+      |       padding-right: 4px !important;
+      |       border-radius: 0 !important; /* Optional: makes inputs square to fit flush */
+      |   }
+      |
+      |   /* 3. If there's a wrapper div inside the cell, remove its padding too */
+      |   .subgrid-block table td > div,
+      |   .subgrid-block table td > wrapper {
+      |     padding: 0 !important;
+      |   }
+      |   /* Target all inputs, selects, and textareas inside the subgrid */
+      |  .subgrid-block table td input,
+      |  .subgrid-block table td select,
+      |  .subgrid-block table td textarea {
+      |    background-color: #e6f7ff  !important; /* #f8f9fa Change this to your desired color */
+      |    border-color: #d1d5db !important;     /* Optional: adjust border to match */
+      |}
+      |
+      |/* Even rows (2nd, 4th, etc.) */
+      |.subgrid-block tr:nth-child(even) input,
+      |.subgrid-block tr:nth-child(even) select,
+      |.subgrid-block tr:nth-child(even) textarea {
+      |    background-color: #e5e7eb !important; /* Darker grey so you can clearly see it */
+      |    color: #000000 !important;
+      |}
+      |
+      |/* Odd rows (1st, 3rd, etc.) */
+      |.subgrid-block tr:nth-child(odd) input,
+      |.subgrid-block tr:nth-child(odd) select,
+      |.subgrid-block tr:nth-child(odd) textarea {
+      |    background-color: #ffffff !important;
+      |    color: #000000 !important;
+      |}
+      |
+      |/* If HtmxSubGrid uses a wrapper div around the input */
+      |.subgrid-block tr:nth-child(even) td > * {
+      |    background-color: #e5e7eb !important;
+      |}
+      |.subgrid-block tr:nth-child(odd) td > * {
+      |    background-color: #ffffff !important;
+      |}
+      |
+      |  /* If your SubGrid wraps inputs in a div that has the background, target that too */
+      |   .subgrid-block table td > div {
+      |     background-color: #e6f7ff !important; /* #f8f9fa #fffae5 light yellow */
+      |   }
+      |    .subgrid-block {
+      |      grid-column: 1 / -1;
+      |      margin-top: 8px;
+      |      padding-top: 8px;
+      |      border-top: 1px solid #e5e7eb;
+      |      border-radius: 4px;
+      |      max-width: 100%;
+      |      min-width: 0;
+      |      box-sizing: border-box;
+      |      max-height: var(--subgrid-max-height, 320px);
+      |      overflow-y: auto;
+      |      overflow-x: auto;
+      |    }
+      |
+      |    .subgrid-block .htmx-subgrid,
+      |    .subgrid-block table {
+      |      width: 100%;
+      |      min-width: 900px;   /* lets the table be wider than the parent, then scroll */
+      |      table-layout: auto;
+      |      box-sizing: border-box;
+      |    }
+      |
+      |    .subgrid-block table th,
+      |    .subgrid-block table td {
+      |      overflow: hidden;
+      |      text-overflow: ellipsis;
+      |    }
+      |
       |    .transaction-form .htmx-subgrid tfoot .subgrid-foot-row > td {
       |      background: #f6f1fd;
       |      border-top-color: #cdb8ec;
@@ -468,32 +668,6 @@ object HtmxCss:
       |      border-top-color: #f0d3a0;
       |    }
       |
-      |   /* Lines grid — scroll horizontally, don't widen the page */
-      |
-      |   .subgrid-block .htmx-subgrid,
-      |   .subgrid-block table {
-      |       width: 100%;
-      |       min-width: 0;
-      |       table-layout: fixed;
-      |       box-sizing: border-box;
-      |   }
-      |
-      |   .subgrid-block table th,
-      |   .subgrid-block table td {
-      |     overflow: hidden;
-      |     text-overflow: ellipsis;
-      |   }
-      |    /* Sub-grid block */
-      |   .subgrid-block {
-      |     grid-column: 1 / -1;
-      |     margin-top: 8px;
-      |     padding-top: 8px;
-      |     border-top: 1px solid #e5e7eb;
-      |     max-width: 100%;
-      |     min-width: 0;
-      |     overflow-x: auto;
-      |     box-sizing: border-box;
-      |   }
       |    .form-subgrid {
       |      margin-top: 12px;
       |      padding-top: 10px;
@@ -507,39 +681,60 @@ object HtmxCss:
       |      font-size: var(--grid-label-size);
       |    }
       |
-      |     .subgrid-block .htmx-subgrid,
-      |     .subgrid-block table {
-      |         width: 100%;
-      |         min-width: 900px;   /* lets the table be wider than the parent, then scroll */
-      |         table-layout: auto;
-      |         box-sizing: border-box;
+      |   /* 1. Let the field column shrink below the date input's intrinsic width */
+      |   .transaction-form .collapsible-content {
+      |       grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) !important;
+      |   }
+      |
+      |   /* 2. Cap the date field exactly like the combo — same 240px max */
+      |    .transaction-form .collapsible-content input[type="date"] {
+      |       width: 100%;
+      |       max-width: 240px;
+      |       min-width: 0;
+      |       box-sizing: border-box;
       |     }
       |
-      |.subgrid-block table th,
-      |.subgrid-block table td {
-      |  overflow: hidden;
-      |  text-overflow: ellipsis;
-      |}
-      |
-      |    #transaction-combined-htmx-mount,
-      |   #transaction-combined-htmx-mount .htmx-page-wrapper,
-      |   #transaction-combined-htmx-mount .daisy-card,
-      |   #transaction-combined-htmx-mount .daisy-card-body,
-      |   #transaction-combined-htmx-mount .daisy-card-content,
-      |   #transaction-form,
-      |   #transaction-form .collapsible-section,
-      |   #financials-combined-htmx-mount,
-      |   #financials-combined-htmx-mount .htmx-page-wrapper,
-      |   #financials-combined-htmx-mount .daisy-card,
-      |   #financials-combined-htmx-mount .daisy-card-body,
-      |   #financials-combined-htmx-mount .daisy-card-content,
-      |   #financials-form,
-      |   #financials-form .collapsible-section {
-      |     max-width: 100% !important;
-      |     min-width: 0 !important;
-      |     overflow: hidden !important;
-      |     box-sizing: border-box !important;
+      |   /* 3. Make sure the combo keeps the same cap (already the case, but explicit) */
+      |   .transaction-form .collapsible-content > .combo,
+      |   .transaction-form .collapsible-content > .combo .combo-trigger {
+      |       width: 100%;
+      |       max-width: 240px;
+      |       min-width: 0;
+      |       box-sizing: border-box;
       |   }
+      |
+      |
+      |   #transaction-form-td,
+      |   #transaction-form-copyFrom,
+      |   #transaction-form-copyFrom + *,
+      |   .transaction-form .combo,
+      |   .transaction-form .combo-trigger {
+      |     width: 100% !important;
+      |     max-width: 240px !important;
+      |     min-width: 0 !important;
+      |     box-sizing: border-box;
+      |   }
+      |    /* Constrain the transaction and financials forms inside the viewport */
+      |    #transaction-combined-htmx-mount,
+      |    #transaction-combined-htmx-mount .htmx-page-wrapper,
+      |    #transaction-combined-htmx-mount .daisy-card,
+      |    #transaction-combined-htmx-mount .daisy-card-body,
+      |    #transaction-combined-htmx-mount .daisy-card-content,
+      |    #transaction-form,
+      |    #transaction-form .collapsible-section,
+      |    #financials-combined-htmx-mount,
+      |    #financials-combined-htmx-mount .htmx-page-wrapper,
+      |    #financials-combined-htmx-mount .daisy-card,
+      |    #financials-combined-htmx-mount .daisy-card-body,
+      |    #financials-combined-htmx-mount .daisy-card-content,
+      |    
+      |    #financials-form,
+      |    #financials-form .collapsible-section {
+      |      max-width: 100% !important;
+      |      min-width: 0 !important;
+      |      overflow: hidden !important;
+      |      box-sizing: border-box !important;
+      |    }
       |
       |    table.htmx-table-fixed th.subgrid-actions {
       |      width: calc(var(--btn-height) + 8px);
@@ -731,6 +926,105 @@ object HtmxCss:
       |    .collapsible-content > .checkbox { height: 16px; width: 16px; }
       |    .form-readonly .collapsible-summary { pointer-events: auto; }
       |
+      |
+      |    /* ==========================================
+      |       Account form — layout + tint
+      |       ========================================== */
+      |
+      |    /* Every ancestor respects the viewport width */
+      |    #account-combined-htmx-mount,
+      |    #account-combined-htmx-mount > div,
+      |    #account-combined-htmx-mount .htmx-page-wrapper,
+      |    #account-combined-htmx-mount .daisy-card,
+      |    #account-combined-htmx-mount .daisy-card-body,
+      |    #account-combined-htmx-mount .daisy-card-content,
+      |    #account-combined-htmx-mount .container,
+      |    #account-form,
+      |    #account-form .collapsible-section {
+      |      max-width: 100% !important;
+      |      min-width: 0 !important;
+      |      overflow: hidden !important;
+      |      box-sizing: border-box !important;
+      |    }
+      |
+      |    /* The grid: columns must be able to shrink */
+      |    .account-form .collapsible-content {
+      |      display: grid !important;
+      |      grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) !important;
+      |      width: 100% !important;
+      |      max-width: 100% !important;
+      |      overflow: hidden !important;
+      |      box-sizing: border-box !important;
+      |    }
+      |    .account-form .collapsible-content > * {
+      |      min-width: 0 !important;
+      |    }
+      |    .account-form .collapsible-content select {
+      |      min-width: 0 !important;
+      |      max-width: 100% !important;
+      |      width: 100% !important;
+      |    }
+      |
+      |    /* Tint — must come after the layout rules */
+      |    .account-form .collapsible-section {
+      |      border-color: #c3e6cb !important;
+      |      box-shadow: 0 1px 2px rgba(140, 100, 0, 0.05);
+      |    }
+      |    .account-form .collapsible-summary {
+      |      background: #d4edda !important;
+      |      color: #2d5a3d !important;
+      |    }
+      |    .account-form .collapsible-summary:hover {
+      |      background: #c3e6cb !important;
+      |    }
+      |    .account-form .collapsible-content {
+      |      background: #eaf7ee !important;
+      |    }
+      |
+      |    /* ==========================================
+      |       Transaction form — layout + tint
+      |       ========================================== */
+      |    .transaction-form .collapsible-section {
+      |      border-color: #cdb8ec;
+      |      box-shadow: 0 1px 2px rgba(90, 50, 140, 0.05);
+      |    }
+      |    .transaction-form .collapsible-summary {
+      |      background: linear-gradient(135deg, #ece2fa 0%, #e0d0f7 100%);
+      |      color: #4a2b7a;
+      |    }
+      |    .transaction-form .collapsible-summary:hover {
+      |      background: linear-gradient(135deg, #e0d0f7 0%, #d4bef4 100%);
+      |    }
+      |    .transaction-form .collapsible-content { background: #f6f1fd; }
+      |    .transaction-form .htmx-subgrid input[type="number"] {
+      |      text-align: right;
+      |      font-variant-numeric: tabular-nums;
+      |      -moz-appearance: textfield;
+      |    }
+      |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-outer-spin-button,
+      |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-inner-spin-button {
+      |      -webkit-appearance: none;
+      |      margin: 0;
+      |    }
+      |    .transaction-form .htmx-subgrid input[type="date"] {
+      |      font-size: var(--grid-label-size);
+      |      height: var(--grid-input-height);
+      |    }
+      |
+      |   #financials-form-sec-header.collapsible-section,
+      |   #financials-form-sec-header > .collapsible-summary,
+      |   #financials-form-sec-header > .collapsible-content {
+      |     background: var(--color-base-100, #fff) !important;
+      |   }
+      |   #financials-form-sec-header > .collapsible-summary {
+      |     border-bottom: 1px solid #f0d3a0;
+      |   }
+      |
+      |    .financials-form .collapsible-section { border-color: #bcd9f5; }
+      |    .financials-form .collapsible-summary { background: #d6e9fb; }
+      |    .financials-form .collapsible-summary:hover { background: #c6e0f8; }
+      |    .financials-form .collapsible-content { background: #eaf4fe; }
+      |
       |    /* Form tints */
       |    .partner-form .collapsible-section { border-color: #bcd9f5; }
       |    .partner-form .collapsible-summary { background: #d6e9fb; }
@@ -742,114 +1036,31 @@ object HtmxCss:
       |    .article-form .collapsible-summary:hover { background: #c3e6cb; }
       |    .article-form .collapsible-content { background: #eaf7ee; }
       |
-      |/* ==========================================
-      |   Account form — layout + tint
-      |   ========================================== */
-      |
-      |/* Every ancestor respects the viewport width */
-      |#account-combined-htmx-mount,
-      |#account-combined-htmx-mount > div,
-      |#account-combined-htmx-mount .htmx-page-wrapper,
-      |#account-combined-htmx-mount .daisy-card,
-      |#account-combined-htmx-mount .daisy-card-body,
-      |#account-combined-htmx-mount .daisy-card-content,
-      |#account-combined-htmx-mount .container,
-      |#account-form,
-      |#account-form .collapsible-section {
-      |  max-width: 100% !important;
-      |  min-width: 0 !important;
-      |  overflow: hidden !important;
-      |  box-sizing: border-box !important;
-      |}
-      |
-      |/* The grid: columns must be able to shrink */
-      |.account-form .collapsible-content {
-      |  display: grid !important;
-      |  grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) !important;
-      |  width: 100% !important;
-      |  max-width: 100% !important;
-      |  overflow: hidden !important;
-      |  box-sizing: border-box !important;
-      |}
-      |
-      |.account-form .collapsible-content > * {
-      |  min-width: 0 !important;
-      |}
-      |
-      |.account-form .collapsible-content select {
-      |  min-width: 0 !important;
-      |  max-width: 100% !important;
-      |  width: 100% !important;
-      |}
-      |
-      |/* Tint — must come after the layout rules */
-      |.account-form .collapsible-section {
-      |  border-color: #c3e6cb !important;
-      |  box-shadow: 0 1px 2px rgba(140, 100, 0, 0.05);
-      |}
-      |
-      |.account-form .collapsible-summary {
-      |  background: #d4edda !important;
-      |  color: #2d5a3d !important;
-      |}
-      |
-      |.account-form .collapsible-summary:hover {
-      |  background: #c3e6cb !important;
-      |}
-      |
-      |.account-form .collapsible-content {
-      |  background: #eaf7ee !important;
-      |}
-      |
-      |   .transaction-form .collapsible-section {border-color: #cdb8ec; box-shadow: 0 1px 2px rgba(90, 50, 140, 0.05);}
-      |   .transaction-form .collapsible-summary {background: linear-gradient(135deg, #ece2fa 0%, #e0d0f7 100%);color: #4a2b7a;}
-      |   .transaction-form .collapsible-summary:hover {background: linear-gradient(135deg, #e0d0f7 0%, #d4bef4 100%);}
-      |    .transaction-form .collapsible-content { background: #f6f1fd; }
-      |    .transaction-form .htmx-subgrid input[type="number"] {
-      |      text-align: right;
-      |      font-variant-numeric: tabular-nums;
-      |      -moz-appearance: textfield;
+      |    /* Selection column */
+      |    .daisy-table .th-select,
+      |    .daisy-table .td-select {
+      |      text-align: left !important;
+      |      vertical-align: middle;
+      |      padding: 2px 1px 2px 2px !important;
+      |      width: 22px;
       |    }
-      |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-outer-spin-button,
-      |    .transaction-form .htmx-subgrid input[type="number"]::-webkit-inner-spin-button {-webkit-appearance: none;
+      |    .daisy-table input.row-select,
+      |    .daisy-table input.row-select-all {
       |      margin: 0;
+      |      cursor: pointer;
+      |      accent-color: #1976d2;
+      |      width: 14px;
+      |      height: 14px;
+      |      vertical-align: middle;
       |    }
-      |    .transaction-form .htmx-subgrid input[type="date"] {
-      |      font-size: var(--grid-label-size);
-      |      height: var(--grid-input-height);
+      |    .daisy-table tr.daisy-table-row.row-selected {
+      |      background: #e3f2fd !important;
       |    }
-      |
-      |    .financials-form .collapsible-section {
-      |      border-color: #f0d3a0;
-      |      box-shadow: 0 1px 2px rgba(140, 100, 0, 0.05);
+      |    .daisy-table tr.daisy-table-row.row-selected:hover {
+      |      background: #bbdefb !important;
       |    }
-      |    .financials-form .collapsible-summary {
-      |      background: linear-gradient(135deg, #fbe7c6 0%, #f6d9a8 100%);
-      |      color: #6a4a10;
-      |    }
-      |    .financials-form .collapsible-summary:hover {
-      |      background: linear-gradient(135deg, #f6d9a8 0%, #f0c88a 100%);
-      |    }
-      |    .financials-form .collapsible-content { background: #fef8ec; }
-      |
-      | /* Selection column */
-      |   .daisy-table .th-select,
-      |   .daisy-table .td-select {
-      |     width: 32px;
-      |     text-align: center;
-      |     vertical-align: middle;
-      |     padding: 2px 4px !important;
-      |   }
-      |   .daisy-table input.row-select,
-      |   .daisy-table input.row-select-all {
-      |     margin: 0;
-      |     cursor: pointer;
-      |     accent-color: #1976d2;
-      |     width: 14px;
-      |     height: 14px;
-      |     vertical-align: middle;
-      |   }
-      |   .daisy-table tr.daisy-table-row.row-selected {background: #e3f2fd !important; }
-      |   .daisy-table tr.daisy-table-row.row-selected:hover { background: #bbdefb !important;}
-      |   
+      |   .form-grid { display: grid; gap: .25rem .75rem; align-items: start; }
+      |   .fg-cell   { display: flex; flex-direction: column; min-width: 0; }
+      |   .fg-cell.span-2   { grid-column: span 2; }
+      |   .fg-cell.span-all { grid-column: 1 / -1; }
       |""".stripMargin

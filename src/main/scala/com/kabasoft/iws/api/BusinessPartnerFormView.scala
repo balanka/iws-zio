@@ -29,8 +29,6 @@ object BusinessPartnerFormView:
     val formClass =
       if mode == "view" then "htmx-form partner-form form-readonly"
       else "htmx-form partner-form"
-    //val formClass = if mode == "view" then "htmx-form form-readonly" else "htmx-form"
-
     val bankGrid = HtmxSubGrid.render(
       id       = s"$formId-banks",
       prefix   = "bankaccounts",

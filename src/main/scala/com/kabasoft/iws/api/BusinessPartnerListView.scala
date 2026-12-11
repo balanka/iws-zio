@@ -5,8 +5,10 @@ import com.kabasoft.iws.domain.BusinessPartner
 object BusinessPartnerListView:
 
   private val columns = List(
-    HtmxTable.Column("id",       "Id",       Some("40px"), resizable = true),
+    HtmxTable.Column("id",       "Id",       Some("30px"), resizable = true),
     HtmxTable.Column("name",     "Name",     Some("50px"), resizable = true),
+    HtmxTable.Column("street",     "street",     Some("50px"), resizable = true),
+    HtmxTable.Column("zip",     "zip",     Some("10px"), resizable = true),
     HtmxTable.Column("city",     "City",     Some("50px"), resizable = true),
     HtmxTable.Column("phone",    "Phone",    Some("50px"), resizable = true),
     HtmxTable.Column("email",    "Email",    Some("50px"), resizable = true),

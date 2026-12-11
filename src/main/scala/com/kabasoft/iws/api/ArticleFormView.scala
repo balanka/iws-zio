@@ -1,6 +1,6 @@
 package com.kabasoft.iws.api
 
-import com.kabasoft.iws.domain.{Account, Article, Stock, Vat}
+import com.kabasoft.iws.domain.{Account, Article, Masterfile, Vat}
 import java.math.BigDecimal
 
 object ArticleFormView:
@@ -26,6 +26,7 @@ object ArticleFormView:
               a:        Article,
               accounts: List[Account],
               vats:     List[Vat],
+              units:     List[Masterfile],
               mode:     String = "view"
             ): String =
     val isCreate  = mode == "create"
@@ -73,8 +74,8 @@ object ArticleFormView:
       id    = s"$formId-sec-units",
       content =
         s"""
-           |${HtmxFields.textRow("Quantity unit", s"$formId-qtyUnit",  "quantityUnit", a.quantityUnit)}
-           |${HtmxFields.textRow("Pack unit",     s"$formId-packUnit", "packUnit",     a.packUnit)}
+           |${HtmxFields.masterfileRow("Quantity unit", s"$formId-qtyUnit", "quantityUnit", units, a.quantityUnit)}
+           |${HtmxFields.masterfileRow("Pack unit", s"$formId-qtyUnit", "packUnit", units, a.quantityUnit)}
            |${HtmxFields.checkboxRow("Stocked",   s"$formId-stocked",  "stocked",      a.stocked)}
            |<span></span>
            |""".stripMargin)

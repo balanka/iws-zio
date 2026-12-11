@@ -2,7 +2,7 @@ package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{Asset, ModelId}
 import com.kabasoft.iws.domain.AppError.RepositoryError
-import com.kabasoft.iws.repository.{AccountRepository, AssetRepository}
+import com.kabasoft.iws.repository.{AccountRepository, AssetRepository, MasterfileRepository}
 import zio._
 import zio.http._
 import java.math.BigDecimal
@@ -19,19 +19,20 @@ object AssetCombinedPage:
       amount = BigDecimal("0.00"), rate = BigDecimal("0.00"),
       frequency = 1, currency = "EUR")
 
-  private type Repos = AssetRepository & AccountRepository
+  private type Repos = AssetRepository & AccountRepository & MasterfileRepository
 
   private def buildBody(company: String): ZIO[Repos, RepositoryError, String] =
     for {
       all  <- AssetRepository.all((ModelId.ASSET.modelid, company))
       accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
+      currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
     } yield {
       val sorted      = all.sortBy(_.id)
       val initialSize = 20
       val slice       = sorted.take(initialSize)
       val page        = HtmxTable.Page(slice, 0, initialSize, sorted.size.toLong)
 
-      val formHtml = AssetFormView.render(blank(company), accs, mode = "view")
+      val formHtml = AssetFormView.render(blank(company), accs, currencies )
       val listHtml = AssetListView.render(
         page, company, "",
         rowMode  = HtmxTable.RowMode.Fetch("#asset-form"),

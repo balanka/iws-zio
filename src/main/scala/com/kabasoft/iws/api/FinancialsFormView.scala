@@ -82,8 +82,12 @@ object FinancialsFormView:
     val isCreate = mode == "create"
     val formId   = "financials-form"
     val formClass =
-      if t.posted then "htmx-form financials-form form-readonly"
-      else             "htmx-form financials-form"
+      if  t.posted then "htmx-form partner-form form-readonly"
+      else "htmx-form partner-form"
+
+//    val formClass =
+//      if t.posted then "htmx-form financials-form form-readonly"
+//      else             "htmx-form financials-form"
 
     val currencyCode =
       t.lines.headOption.map(_.currency).filter(_.nonEmpty).getOrElse("EUR")
@@ -173,7 +177,10 @@ object FinancialsFormView:
         )}
            |
            |${HtmxFields.textRow("Oid", s"$formId-oid", "oid", t.oid)}
-           |${HtmxFields.dateRow("Transaction date", s"$formId-td", "transdate", fmtDate(t.transdate))}
+           |<label class="label" for="$formId-td">Transaction date</label>
+           |<input id="$formId-td" name="transdate" type="date" class="daisy-input"
+           | style="max-width: 240px; width: 100%; box-sizing: border-box;"
+           |  value="${fmtDate(t.transdate)}" />
            |
            |${comboRow(
           label   = "Cost center",
@@ -191,7 +198,10 @@ object FinancialsFormView:
           options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
           value   = t.account
         )}
-           |${HtmxFields.textRow("Period", s"$formId-pd", "period", t.period.toString, readonly = true)}
+           | <label class="label" for="$formId-td">Period</label>
+           | <input id="$formId-td" name="period" type="number"  readonly class="daisy-input"
+           | style="max-width: 240px; width: 100%; box-sizing: border-box;"
+           |  value="${t.period}" readonly />
            |
            |${comboRow(
           label   = "Contact",
@@ -203,10 +213,11 @@ object FinancialsFormView:
            |${HtmxFields.checkboxRow("Posted", s"$formId-posted", "posted", t.posted)}
            |
            |<label class="label print-foot-daisy-label" for="$formId-text">Text</label>
-           |<textarea id="$formId-text" name="text" class="daisy-textarea span-value">${Html.esc(t.text)}</textarea>
-           |$linesBlock
+           |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
+           | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.text)}</textarea>
+           |
            |""".stripMargin)
-
+          //$linesBlock
 
 
     val footTextPrintBlock =
@@ -240,7 +251,7 @@ object FinancialsFormView:
        |  ${HtmxFields.hiddenField("record_modelid", t.modelid.toString)}
        |
        |  $headerSection
-
+       |  $linesBlock
        |  $footTextPrintBlock
        |</form>
        |""".stripMargin

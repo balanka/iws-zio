@@ -631,6 +631,11 @@ select currval('transaction_details_id_seq'::regclass);
 select  nextval('transaction_details_id_seq'::regclass);
 
 
+create sequence bankstatement_id_seq_2000 start with 46586;
+alter sequence bankstatement_id_seq_2000 owner to postgres;
+
+
+
 - prospects
 un client potentiel:
 - Saisie du prospect

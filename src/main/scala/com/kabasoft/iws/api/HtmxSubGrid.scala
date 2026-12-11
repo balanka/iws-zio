@@ -66,7 +66,7 @@ object HtmxSubGrid:
 
     s"""
        |<div id="$id" class="htmx-subgrid htmx-subgrid-readonly" data-prefix="$prefix">
-       |  <table class="daisy-table table-xs daisy-table-zebra">
+       |  <table class="daisy-table daisy-table-zebra daisy-table-xs htmx-subgrid-table">
        |    <thead><tr>$headerCells</tr></thead>
        |    <tbody>$bodyRows</tbody>
        |  </table>
@@ -87,10 +87,9 @@ object HtmxSubGrid:
                             ): String =
     val visibleColumns = columns.filterNot(_.hidden)
     val hasResizable   = visibleColumns.exists(_.resizable)
-
     val tableCls =
-      if hasResizable then "table table-xs table-zebra htmx-table-fixed"
-      else                  "table table-xs table-zebra"
+      if hasResizable then "daisy-table daisy-table-zebra daisy-table-xs htmx-subgrid-table htmx-table-fixed"
+      else "daisy-table daisy-table-zebra daisy-table-xs htmx-subgrid-table"
 
     val headerCells = visibleColumns.map { c =>
       val clsList = List(

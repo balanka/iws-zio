@@ -2,16 +2,17 @@ package com.kabasoft.iws.api
 
 import com.kabasoft.iws.domain.{Article, ModelId}
 import com.kabasoft.iws.domain.AppError.RepositoryError
-import com.kabasoft.iws.repository.{AccountRepository, ArticleRepository, VatRepository}
-import zio._
-import zio.http._
+import com.kabasoft.iws.repository.{AccountRepository, ArticleRepository, MasterfileRepository, VatRepository}
+import zio.*
+import zio.http.*
+
 import java.math.BigDecimal
 
 object ArticleCombinedPage:
 
   private val prefix = "article"
 
-  private type Repos = ArticleRepository & AccountRepository & VatRepository
+  private type Repos = ArticleRepository & AccountRepository & VatRepository& MasterfileRepository
 
   private def blank(company: String): Article =
     Article(
@@ -38,13 +39,13 @@ object ArticleCombinedPage:
       all  <- ArticleRepository.all((ModelId.ARTICLE.modelid, company))
       accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
       vats <- VatRepository.all((ModelId.VAT.modelid, company))
+      units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
     } yield {
       val sorted      = all.sortBy(_.id)
       val initialSize = 20
       val slice       = sorted.take(initialSize)
       val page        = HtmxTable.Page(slice, 0, initialSize, sorted.size.toLong)
-
-      val formHtml = ArticleFormView.render(blank(company), accs, vats, mode = "view")
+      val formHtml = ArticleFormView.render(blank(company), accs, vats, units)
       val listHtml = ArticleListView.render(
         page, company, "",
         rowMode  = HtmxTable.RowMode.Fetch("#article-form"),

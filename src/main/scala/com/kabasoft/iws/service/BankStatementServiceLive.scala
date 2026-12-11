@@ -115,34 +115,53 @@ final class BankStatementServiceLive(bankStmtRepo: BankStatementRepository
       common.getPeriod(bs.valuedate), posted = false, modelid, bs.company, bs.purpose, "", 0, lines)
 
   override def importBankStmt(
-                             path: String,
-                             header: String,
-                             char: String,
-                             extension: String,
-                             company: String,
-                             buildFn: (String, String) => BankStatement = BankStatement.from
-                           ): ZIO[Any, RepositoryError, Int] = {
-  for {
-    bs <- ZIO.logInfo(s"path ${path} extension>>>> $extension isDirectory >>: ${Files.isDirectory(Paths.get(path.replace(".", "/")))}" ) *>
-      ZStream
-        .fromJavaStream(Files.walk(Paths.get(path)))
+                               path: String,
+                               header: String,
+                               char: String,
+                               extension: String,
+                               company: String,
+                               buildFn: (String, String) => BankStatement = BankStatement.from
+                             ): ZIO[Any, RepositoryError, Int] = {
+
+    // 1. Expand ~ to the home directory
+    // 2. If the path is relative (missing the leading slash), make it absolute.
+    val expandedPath = if (path.startsWith("~")) {
+      path.replaceFirst("^~", java.lang.System.getProperty("user.home")).trim
+    } else if (!path.startsWith("/")) {
+      "/" + path.trim
+    } else {
+      path.trim
+    }
+
+    val resolvedPath = Paths.get(expandedPath)
+
+    for {
+      _ <- ZIO.logInfo(s"Resolved path: $resolvedPath | isDirectory: ${Files.isDirectory(resolvedPath)}")
+
+      // 3. Fail early with a clear error if the directory doesn't exist
+      _ <- ZIO.attempt(Files.walk(resolvedPath)).catchAll { e =>
+        ZIO.fail(RepositoryError(s"Directory not found or unreadable: $resolvedPath (${e.getMessage})"))
+      }
+
+      bs <- ZStream
+        .fromJavaStream(Files.walk(resolvedPath))
+        .tap(p => ZIO.logInfo(s"Paths $p"))
         .filter(p => !Files.isDirectory(p) && p.toString.endsWith(extension))
-        .flatMap { files =>
+        .flatMap { file =>
           ZStream
-            .fromPath(files)
+            .fromPath(file)
             .via(ZPipeline.iso_8859_1Decode >>> ZPipeline.splitLines)
-            .tap(e => ZIO.logInfo(s"Element ${e}"))
             .filterNot(p => p.replaceAll("\"", "").startsWith(header))
-            .tap(e => ZIO.logInfo(s"Element2>> ${e}"))
-            //.map(p => buildFn(p.replaceAll(char, ""), company))
-            .map(p => buildFn(p.replaceAll("\"", ""), company)) 
+            .map(p => buildFn(p.replaceAll("\"", ""), company))
         }
         .mapError(e => RepositoryError(e.getMessage))
         .runCollect
         .map(_.toList).debug("parsed Bankstatement >>>>>>")
-    nr <- bankStmtRepo.create(bs).debug("persisting").mapBoth(e => RepositoryError(e.message), i => i)
-  } yield nr
-}
+
+      nr <- bankStmtRepo.create(bs).mapBoth(e => RepositoryError(e.message), i => i)
+    } yield nr
+  }
+
 
 
 object BankStatementServiceLive:
