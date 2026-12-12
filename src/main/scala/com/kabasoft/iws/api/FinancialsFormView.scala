@@ -12,36 +12,36 @@ object FinancialsFormView:
     val accountOptionData = accounts.map(a => a.id -> Map("name" -> a.name)).toMap
 
     List(
-      HtmxSubGrid.Column("id",           "Id",       "w-16", printHidden = true, hidden   = true),
-      HtmxSubGrid.Column("account",      "Account",  "w-40",
+      HtmxSubGrid.Column("id",           I18n.t("id"),       "w-16", printHidden = true, hidden   = true),
+      HtmxSubGrid.Column("account",      I18n.t("account"),  "w-40",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = accountOptions,
         optionData = accountOptionData,
         resizable  = true),
-      HtmxSubGrid.Column("accountName",  "Acc name", "w-40",
+      HtmxSubGrid.Column("accountName",  I18n.t("account.name"), "w-40",
         kind     = HtmxSubGrid.CellKind.Text,
         readonly = true,
         hidden   = true),
-      HtmxSubGrid.Column("side",         "Side",     "w-40",
+      HtmxSubGrid.Column("side",         I18n.t("side"),     "w-40",
         kind    = HtmxSubGrid.CellKind.Select,
         options = List("false" -> "Debit", "true" -> "Credit"),
         hidden  = true),
-      HtmxSubGrid.Column("oaccount",     "Oaccount", "w-40",
+      HtmxSubGrid.Column("oaccount",     I18n.t("oaccount"), "w-40",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = accountOptions,
         optionData = accountOptionData,
         resizable  = true),
-      HtmxSubGrid.Column("oaccountName", "Oacc name", "w-40",
+      HtmxSubGrid.Column("oaccountName", I18n.t("oaccount.name"), "w-40",
         kind     = HtmxSubGrid.CellKind.Text,
         readonly = true,
         hidden   = true),
-      HtmxSubGrid.Column("amount",       "Amount",   "num w-24",
+      HtmxSubGrid.Column("amount",       I18n.t("amount"),   "num w-24",
         kind      = HtmxSubGrid.CellKind.Money,
         resizable = true),
-      HtmxSubGrid.Column("duedate",      "Due date", "w-32",
+      HtmxSubGrid.Column("duedate",      I18n.t("duedate"), "w-32",
         kind      = HtmxSubGrid.CellKind.Date,
         resizable = true, printHidden = true),
-      HtmxSubGrid.Column("text",         "Text",     "w-100",
+      HtmxSubGrid.Column("text",         I18n.t("text"),     "w-100",
         resizable = true)
     )
 
@@ -162,9 +162,9 @@ object FinancialsFormView:
       open    = true,
       content =
         s"""
-           |${HtmxFields.numberRowA("Id",  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("id"),  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
            |${comboRow(
-          label      = "Financials",
+          label      = I18n.t("financials"),
           id         = s"$formId-fmodule",
           name       = "modelid",
           options    = fmodules.map(f => f.id.toString -> s"${f.id} ${f.name}"),
@@ -175,21 +175,21 @@ object FinancialsFormView:
           hxTrigger  = "change",
           extraClass = "filter-select"
         )}
-           |${HtmxFields.numberRowA("Oid",  s"$formId-id",  "oid", t.id.toString, width ="30%", readonly = !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("oid"),  s"$formId-id",  "oid", t.id.toString, width ="30%", readonly = !isCreate)}
            |$copyFromCell
 
            |
            |${comboRow(
-          label   = "Cost center",
+          label   = I18n.t("costcenter"),
           id      = s"$formId-cc",
           name    = "costcenter",
           options = stores.map(s => s.id -> s"${s.id} ${s.name}"),
           value   = t.costcenter
         )}
 
-           |${HtmxFields.numberRowA("Period",  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("period"),  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
            |${comboRow(
-          label   = "Account",
+          label   = I18n.t("account"),
           id      = s"$formId-account",
           name    = "account",
           options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
@@ -202,15 +202,15 @@ object FinancialsFormView:
            |  
            |
            |${comboRow(
-          label   = "Contact",
+          label   = I18n.t("contact"),
           id      = s"$formId-contact",
           name    = "contact",
           options = contacts.map(c => c.id -> s"${c.id} ${c.name}"),
           value   = t.contact
         )}
-           |${HtmxFields.checkboxRow("Posted", s"$formId-posted", "posted", t.posted)}
+           |${HtmxFields.checkboxRow(I18n.t("posted"), s"$formId-posted", "posted", t.posted)}
            |
-           |<label class="label print-foot-daisy-label" for="$formId-text">Text</label>
+           |<label class="label print-foot-daisy-label" for="$formId-text">${I18n.t("text")}</label>
            |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
            | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.text)}</textarea>
            |
@@ -221,14 +221,13 @@ object FinancialsFormView:
     val footTextPrintBlock =
       s"""
          |<div class="print-foot-grid">
-         |  <label class="daisy-label">Foot text</label>
+         |  <label class="daisy-label">${I18n.t("foot.text")}</label>
          |  <div class="print-foot-box">${Html.esc(t.footText)}</div>
          |</div>
          |""".stripMargin
 
     // ── Title update on fmodule change ─────────────────────────────────
     // Event delegation on the <form>: only fires when #$formId-fmodule changes.
-    // ── Title update on fmodule change (delegated on the form) ──────────
     val titleUpdate = HtmxTitleUpdates.fmoduleTitleUpdate(
       formId  = formId,
       titleId = "financials-title",

@@ -102,7 +102,8 @@ object HtmxTable:
     // Gear icon in its own header column
     val settingsHeader =
       s"""<th class="th-settings" style="width: 40px; text-align: center; vertical-align: middle; padding: 0;">
-         |  <button type="button" popovertarget="$popoverId" style="cursor: pointer; font-size: 1.1rem; padding: 4px; background: none; border: none; color: inherit;" title="Show/Hide Columns">⚙️</button>
+         |  <button type="button" popovertarget="$popoverId" style="cursor: pointer; font-size: 1.1rem; padding: 4px;
+         |  background: none; border: none; color: inherit;" title="Show/Hide Columns">⚙️</button>
          |</th>""".stripMargin
 
     val selectAllHeader =
@@ -170,11 +171,15 @@ object HtmxTable:
        |    </table>
        |  </div>
        |
-       |  <!-- Native HTML Popover (Rendered outside the scroll container to avoid clipping) -->
-       |  <div id="$popoverId" popover style="position: fixed; inset: 0; width: 250px; height: max-content; margin: auto; padding: 16px; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); background: white; color: black; z-index: 9999;">
-       |    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 8px;">
+       |  <!-- Native HTML Popover (Rendered outside the scroll container to avoid clipping) c7e6ac #E7F9FE -->
+       |  <div id="$popoverId" popover style="position: fixed; inset: 0; width: 250px; height: max-content;
+       |    margin: auto; padding: 16px; border: 1px solid #ccc; border-radius: 8px;
+       |    box-shadow: 0 10px 25px rgba(0,0,0,0.2); background:#8FE3FA ; color: black; z-index: 9999;">
+       |    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+       |    border-bottom: 1px solid #eee; padding-bottom: 8px;">
        |      <h4 style="font-weight: bold; margin: 0;">Columns</h4>
-       |      <button type="button" popovertarget="$popoverId" popovertargetaction="hide" style="cursor: pointer; background: none; border: none; font-size: 1.2rem;">✕</button>
+       |      <button type="button" popovertarget="$popoverId" popovertargetaction="hide" style="cursor: pointer;
+       |      background: none; border: none; font-size: 1.0rem;">✕</button>
        |    </div>
        |    <ul style="list-style: none; padding: 0; margin: 0;">$columnToggles</ul>
        |  </div>

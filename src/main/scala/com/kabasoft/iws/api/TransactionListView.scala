@@ -5,16 +5,16 @@ import com.kabasoft.iws.domain.Transaction
 object TransactionListView:
 
   private val columns = List(
-    HtmxTable.Column("id", "Id", Some("30px"), filter = HtmxTable.FilterKind.Number, resizable = true),
-    HtmxTable.Column("oid", "Oid", Some("20px"), filter = HtmxTable.FilterKind.Text),
-    HtmxTable.Column("modelid", "Model",   Some("25px"), filter = HtmxTable.FilterKind.Number),
-    HtmxTable.Column("period",  "Period",  Some("30px"), filter = HtmxTable.FilterKind.Number, resizable = true),
-    HtmxTable.Column("contact", "Contact", Some("20px"), filter = HtmxTable.FilterKind.Text),
-    HtmxTable.Column("account", "Account", Some("50px"), filter = HtmxTable.FilterKind.Text),
-    HtmxTable.Column("store",   "Store",   Some("50px"), filter = HtmxTable.FilterKind.Text),
-    HtmxTable.Column("text", "Text", Some("160px"), filter    = HtmxTable.FilterKind.Text, resizable = true),
-    HtmxTable.Column("total",   "Total",   Some("50px"), filter    = HtmxTable.FilterKind.Number, cssClass  = "num"),
-    HtmxTable.Column("posted",  "Posted",  Some("10px"), filter = HtmxTable.FilterKind.Select,
+    HtmxTable.Column("id", I18n.t("id"), Some("30px"), filter = HtmxTable.FilterKind.Number, resizable = true),
+    HtmxTable.Column("oid", I18n.t("oid"), Some("20px"), filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("modelid", I18n.t("modelid"),   Some("25px"), filter = HtmxTable.FilterKind.Number),
+    HtmxTable.Column("period",  I18n.t("period"),  Some("30px"), filter = HtmxTable.FilterKind.Number, resizable = true),
+    HtmxTable.Column("contact", I18n.t("contact"), Some("20px"), filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("account", I18n.t("account"), Some("50px"), filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("store",   I18n.t("store"),   Some("50px"), filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("text", I18n.t("text"), Some("160px"), filter    = HtmxTable.FilterKind.Text, resizable = true),
+    HtmxTable.Column("total",   I18n.t("total"),   Some("50px"), filter    = HtmxTable.FilterKind.Number, cssClass  = "num"),
+    HtmxTable.Column("posted",  I18n.t("posted"),  Some("10px"), filter = HtmxTable.FilterKind.Select,
       filterOptions = List("true" -> "Posted", "false" -> "Draft"), kind          = HtmxTable.ColumnKind.Bool)
   )
 

@@ -19,6 +19,7 @@ object FinancialsHtmlEndpoint:
     AccountRepository & FModuleRepository & FinancialsRepository &
       FinancialsService & PartnerRepository & StoreRepository & FormLists.Cache
 
+
   private def bd(s: String, fallback: String = "0"): java.math.BigDecimal =
     Option(s).map(_.trim).filter(v =>
       v.nonEmpty && v != "null" && v != "undefined"
@@ -142,53 +143,60 @@ object FinancialsHtmlEndpoint:
                           t:          FinancialsTransaction,
                           modelid:    Int,
                           company:    String,
+                          lang:       String,
                           trigger:    Boolean = true
                         ): ZIO[FormEnv, RepositoryError, Response] =
     for {
       data       <- loadLists(company)
       candidates <- loadCandidates(company, modelid)
     } yield {
-      val html = FinancialsFormView.render(
-        t                  = t,
-        fmodules           = data.fmodules,
-        stores             = data.stores,
-        accounts           = data.accounts,
-        contacts           = data.contacts,
-        copyFromCandidates = candidates,
-        mode               = "view")
+      // Wrap in withLocale to guarantee the correct language is used
+      val html = I18n.withLocale(lang) {
+        FinancialsFormView.render(
+          t                  = t,
+          fmodules           = data.fmodules,
+          stores             = data.stores,
+          accounts           = data.accounts,
+          contacts           = data.contacts,
+          copyFromCandidates = candidates,
+          mode               = "view")
+      }
       if trigger then HtmxResponse.htmlWithTrigger(html, "iws:list-refresh")
       else HtmxResponse.html(html)
     }
 
   // ── routes ─────────────────────────────────────────────────────────────
 
-  /** Create form via path params, so the toolbar can call it directly. */
   private val formNew: Route[FormEnv, Response] =
     Method.GET / "html" / "financials" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           data       <- loadLists(company)
           candidates <- loadCandidates(company, modelid)
         } yield HtmxResponse.html(
-          FinancialsFormView.render(
-            t                  = blank(company, modelid),
-            fmodules           = data.fmodules,
-            stores             = data.stores,
-            accounts           = data.accounts,
-            contacts           = data.contacts,
-            copyFromCandidates = candidates,
-            mode               = "create")))
+          I18n.withLocale(lang) {
+            FinancialsFormView.render(
+              t                  = blank(company, modelid),
+              fmodules           = data.fmodules,
+              stores             = data.stores,
+              accounts           = data.accounts,
+              contacts           = data.contacts,
+              copyFromCandidates = candidates,
+              mode               = "create")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formGet: Route[FormEnv, Response] =
     Method.GET / "html" / "financials" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         id.toLongOption match
           case Some(lid) =>
             (for {
               t <- FinancialsRepository.getById((lid, modelid, company))
-              r <- renderView(t, modelid, company, trigger = false)
+              r <- renderView(t, modelid, company, lang, trigger = false)
             } yield r)
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None =>
@@ -198,6 +206,7 @@ object FinancialsHtmlEndpoint:
   private val formCopyFrom: Route[FormEnv, Response] =
     Method.GET / "html" / "financials" / "copy-from" ->
       handler { (req: Request) =>
+        val lang    = req.cookie("locale").map(_.content).getOrElse("en")
         val srcId   = req.queryParam("copyFrom").flatMap(_.toLongOption)
         val modelid = req.queryParam("record_modelid").flatMap(_.toIntOption).getOrElse(-1)
         val company = req.queryParam("company").getOrElse("")
@@ -208,14 +217,16 @@ object FinancialsHtmlEndpoint:
               data       <- loadLists(c)
               candidates <- loadCandidates(c, m)
             } yield HtmxResponse.htmlWithTrigger(
-              FinancialsFormView.render(
-                t                  = cloned,
-                fmodules           = data.fmodules,
-                stores             = data.stores,
-                accounts           = data.accounts,
-                contacts           = data.contacts,
-                copyFromCandidates = candidates,
-                mode               = "create"),
+              I18n.withLocale(lang) {
+                FinancialsFormView.render(
+                  t                  = cloned,
+                  fmodules           = data.fmodules,
+                  stores             = data.stores,
+                  accounts           = data.accounts,
+                  contacts           = data.contacts,
+                  copyFromCandidates = candidates,
+                  mode               = "create")
+              },
               "iws:list-refresh"))
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case _ =>
@@ -225,6 +236,7 @@ object FinancialsHtmlEndpoint:
   private val formPut: Route[FormEnv, Response] =
     Method.PUT / "html" / "financials" ->
       handler { (req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           body   <- req.body.asString
           params  = HtmxResponse.parseForm(body)
@@ -270,51 +282,51 @@ object FinancialsHtmlEndpoint:
                     s"Modified financials id=${toSave.id} modelid=$modelid company=$company, but it could not be reloaded")))
             } yield t
 
-          r <- renderView(fresh, modelid, company)
+          r <- renderView(fresh, modelid, company, lang)
         } yield r)
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
-  /** Cancel (like FinancialsEndpoint.trCanceln): PUT /html/financials/cancel/:id/:modelid/:company */
   private val formCancel: Route[FormEnv, Response] =
     Method.PUT / "html" / "financials" / "cancel" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         id.toLongOption match
           case Some(lid) =>
             (for {
               t         <- FinancialsRepository.getById((lid, modelid, company))
               cancelled <- FinancialsRepository.create(t.cancel)
-              r         <- renderView(cancelled, modelid, company)
+              r         <- renderView(cancelled, modelid, company, lang)
             } yield r)
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None => ZIO.succeed(Response.status(Status.BadRequest))
       }
 
-  /** Post one: PUT /html/financials/post/:id/:modelid/:company */
   private val formPost: Route[FormEnv, Response] =
     Method.PUT / "html" / "financials" / "post" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         id.toLongOption match
           case Some(lid) =>
             (for {
               _ <- FinancialsService.postAll(List(lid), modelid, company)
               t <- FinancialsRepository.getById((lid, modelid, company))
-              r <- renderView(t, modelid, company)
+              r <- renderView(t, modelid, company, lang)
             } yield r)
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None => ZIO.succeed(Response.status(Status.BadRequest))
       }
 
-  /** Post all unposted: PUT /html/financials/post-all/:modelid/:company */
   private val formPostAll: Route[FormEnv, Response] =
     Method.PUT / "html" / "financials" / "post-all" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           all <- FinancialsRepository.all((modelid, company))
           ids  = all.filterNot(_.posted).map(_.id)
           _   <- if ids.isEmpty then ZIO.unit
           else FinancialsService.postAll(ids, modelid, company)
-          r   <- renderView(blank(company, modelid), modelid, company)
+          r   <- renderView(blank(company, modelid), modelid, company, lang)
         } yield r)
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
@@ -322,6 +334,7 @@ object FinancialsHtmlEndpoint:
   private val listGet: Route[FormEnv, Response] =
     Method.GET / "html" / "financials-list" ->
       handler { (req: Request) =>
+        val lang    = req.cookie("locale").map(_.content).getOrElse("en")
         val modelid = req.queryParam("modelid").flatMap(_.toIntOption).getOrElse(-1)
         val company = req.queryParam("company").getOrElse("")
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
@@ -349,19 +362,22 @@ object FinancialsHtmlEndpoint:
               val sorted  = ListQuerySupport.applySort(filtered, sort, orderingFor)
               val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
               HtmxResponse.html(
-                FinancialsListView.render(
-                  page         = HtmxTable.Page(slice, page, size, total, sort),
-                  company      = company,
-                  modelid      = modelid,
-                  query        = query,
-                  filterValues = filters))
+                I18n.withLocale(lang) {
+                  FinancialsListView.render(
+                    page         = HtmxTable.Page(slice, page, size, total, sort),
+                    company      = company,
+                    modelid      = modelid,
+                    query        = query,
+                    filterValues = filters)
+                })
             }
             .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPrint: Route[FormEnv, Response] =
     Method.GET / "html" / "financials" / "print" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         id.toLongOption match
           case Some(lid) =>
             (for {
@@ -371,16 +387,18 @@ object FinancialsHtmlEndpoint:
               val fmoduleName = data.fmodules.find(_.id == t.modelid).map(_.name).getOrElse("Financials")
               val docTitle = s"$company/$fmoduleName"
               HtmxResponse.html(
-                HtmxPrintPage.render(
-                  docTitle,
-                  FinancialsFormView.render(
-                    t = t,
-                    fmodules = data.fmodules,
-                    stores = data.stores,
-                    accounts = data.accounts,
-                    contacts = data.contacts,
-                    mode = "view",
-                    title = docTitle)))
+                I18n.withLocale(lang) {
+                  HtmxPrintPage.render(
+                    docTitle,
+                    FinancialsFormView.render(
+                      t = t,
+                      fmodules = data.fmodules,
+                      stores = data.stores,
+                      accounts = data.accounts,
+                      contacts = data.contacts,
+                      mode = "view",
+                      title = docTitle))
+                })
             })
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None =>

@@ -5,7 +5,6 @@ import com.kabasoft.iws.config.AppConfig
 import com.kabasoft.iws.resources.AppResources
 import zio.interop.catz.*
 import cats.effect.std.Console
-
 import org.typelevel.otel4s.trace.TracerProvider
 import com.kabasoft.iws.config.appConfig
 import com.kabasoft.iws.api.AccountEndpoint.AccountRoutes
@@ -39,6 +38,7 @@ import com.kabasoft.iws.api.ApartmentEndpoint.apartmentRoutes
 import com.kabasoft.iws.api.RoomEndpoint.roomRoutes
 import com.kabasoft.iws.api.RealEstateEndpoint.realEstateRoutes
 import com.kabasoft.iws.api.FloorEndpoint.floorRoutes
+import com.kabasoft.iws.api.LocaleMiddleware
 import com.kabasoft.iws.api.VatEndpoint.vatRoutes
 import com.kabasoft.iws.repository.*
 import com.kabasoft.iws.service.*
@@ -103,7 +103,8 @@ object IwsApp extends ZIOAppDefault {
         .serve(
         loginRoutes
         ++ expose
-          ++ BusinessPartnerHtmlEndpoint.routes ++ BusinessPartnerCombinedPage.routes
+          ++ (
+          BusinessPartnerHtmlEndpoint.routes ++ BusinessPartnerCombinedPage.routes
           ++ CompanyHtmlEndpoint.routes ++ CompanyCombinedPage.routes
           ++ PartnerPage.routes ++ PartnerHtmlEndpoint.routes
           ++ AccountPage.routes  ++ AccountHtmlEndpoint.routes++ AccountCombinedPage.routes
@@ -121,6 +122,8 @@ object IwsApp extends ZIOAppDefault {
           ++ MasterfileHtmlEndpoint.routes ++ MasterfileCombinedPage.routes
           ++ TransactionHtmlEndpoint.routes ++ TransactionCombinedPage.routes
           ++ FinancialsHtmlEndpoint.routes ++  FinancialsCombinedPage.routes
+          //++ I18HtmlEndpoint.routes
+          ).@@(LocaleMiddleware.layer)
           ++ (httpApp @@ bearerAuthWithContext2)
         )
         .provide(

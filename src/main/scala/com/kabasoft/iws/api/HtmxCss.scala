@@ -1075,4 +1075,8 @@ object HtmxCss:
       |   .fg-cell   { display: flex; flex-direction: column; min-width: 0; }
       |   .fg-cell.span-2   { grid-column: span 2; }
       |   .fg-cell.span-all { grid-column: 1 / -1; }
+      |
+      |   [popover]::backdrop {
+      |     background-color: rgba(0, 0, 0, 0.1);
+      |    }
       |""".stripMargin
