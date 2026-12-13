@@ -85,10 +85,6 @@ object FinancialsFormView:
       if  t.posted then "htmx-form partner-form form-readonly"
       else "htmx-form partner-form"
 
-//    val formClass =
-//      if t.posted then "htmx-form financials-form form-readonly"
-//      else             "htmx-form financials-form"
-
     val currencyCode =
       t.lines.headOption.map(_.currency).filter(_.nonEmpty).getOrElse("EUR")
     val currencySymbol = MoneyFmt.symbol(currencyCode)
@@ -98,7 +94,7 @@ object FinancialsFormView:
     // Footer: Total only — no VAT on Financials.
     // Visible columns: 1:id  2:account  3:oaccount  4:amount  5:duedate  6:text
     val totalCell =
-      s"""<span class="subgrid-foot-daisy-label">Total </span>""" +
+      s"""<span class="subgrid-foot-daisy-label">${I18n.t("total")} </span>""" +
         s"""<span class="calc-total num">${total.toString}</span>""" +
         s"""<span class="currency-suffix">${Html.esc(currencySymbol)}</span>"""
 
@@ -134,7 +130,7 @@ object FinancialsFormView:
            |<span></span>""".stripMargin
       else
         comboRow(
-          label      = "Copy from",
+          label      = I18n.t("copy.from"),
           id         = s"$formId-copyFrom",
           name       = "copyFrom",
           options    = copyFromOptions,
@@ -195,7 +191,7 @@ object FinancialsFormView:
           options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
           value   = t.account
         )}
-           | <label class="label" for="$formId-td">Transaction date</label>
+           | <label class="label" for="$formId-td">${I18n.t("transdate")}</label>
            | <input id="$formId-td" name="transdate" type="date" class="daisy-input"
            | style="max-width: 240px; width: 100%; box-sizing: border-box;"
            |  value="${fmtDate(t.transdate)}" />

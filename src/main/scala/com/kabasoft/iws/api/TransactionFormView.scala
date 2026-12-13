@@ -128,12 +128,12 @@ object TransactionFormView:
     val total  = headerTotal(t)
     
     val vatSumCell =
-      s"""<span class="subgrid-foot-daisy-label">Vat: </span>""" +
+      s"""<span class="subgrid-foot-daisy-label">${I18n.t("vat.amount")} </span>""" +
         s"""<span class="calc-vat-total num">${vatSum.toString}</span>""" +
         s"""<span class="currency-suffix">${Html.esc(currencySymbol)}</span>"""
 
     val totalCell =
-      s"""<span class="subgrid-foot-daisy-label">Total </span>""" +
+      s"""<span class="subgrid-foot-daisy-label">${I18n.t("total")}</span>""" +
         s"""<span class="calc-total num">${total.toString}</span>""" +
         s"""<span class="currency-suffix">${Html.esc(currencySymbol)}</span>"""
     
@@ -205,7 +205,7 @@ object TransactionFormView:
       open    = true,
       content =
         s"""
-           |${HtmxFields.numberRowA("Id",  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("id"),  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
            |${comboRow(
           label      = I18n.t("transaction"),
           id         = s"$formId-fmodule",
@@ -219,7 +219,7 @@ object TransactionFormView:
           extraClass = "filter-select"
         )}
            |
-           |${HtmxFields.numberRowA("Oid",  s"$formId-oid",  I18n.t("oid"), t.oid.toString, width ="30%", readonly = !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("oid"),  s"$formId-oid",  I18n.t("oid"), t.oid.toString, width ="30%", readonly = !isCreate)}
            |$copyFromCell
 
            |${comboRow(
@@ -229,7 +229,7 @@ object TransactionFormView:
           options = stores.map(s => s.id -> s"${s.id} ${s.name}"),
           value   = t.store
         )}
-           |${HtmxFields.numberRowA("Period",  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("period"),  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
            |
            |${comboRow(
           label   = I18n.t("account"),
@@ -238,7 +238,7 @@ object TransactionFormView:
           options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
           value   = t.account
         )}
-           |<label class="label" for="$formId-td"> ${I18n.t("transdate")} Transaction date</label>
+           |<label class="label" for="$formId-td">${I18n.t("transdate")}</label>
            |<input id="$formId-td" name="transdate" type="date" class="daisy-input"
            | style="max-width: 240px; width: 100%; box-sizing: border-box;;  text-align: right;"
            |  value="${fmtDate(t.transdate)}" />
@@ -250,7 +250,7 @@ object TransactionFormView:
           options = contacts.map(c => c.id -> s"${c.id} ${c.name}"),
           value   = t.contact
         )}
-           |${HtmxFields.checkboxRow("Posted", s"$formId-posted", I18n.t("posted"), t.posted)}
+           |${HtmxFields.checkboxRow(I18n.t("posted"), s"$formId-posted", I18n.t("posted"), t.posted)}
            |<label class="label print-foot-daisy-label" for="$formId-text">${I18n.t("text")}</label>
            |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
            | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.text)}</textarea>

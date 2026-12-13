@@ -103,7 +103,7 @@ object HtmxSubGrid:
           s"""<span class="col-resizer" data-col-key="${esc(c.field)}" title="Drag to resize"></span>"""
         else ""
 
-      s"""<th class="$clsList" data-col-key="${esc(c.field)}">${esc(c.label)}$handle</th>"""
+      s"""<th class="$clsList" data-col-key="${esc(c.field)}">${I18n.t(esc(c.label))}$handle</th>"""
     }.mkString
 
     def hiddenFor(idx: String, extra: Map[String, String]): String =
