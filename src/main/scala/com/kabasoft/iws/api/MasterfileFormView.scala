@@ -19,11 +19,11 @@ object MasterfileFormView:
        |  ${HtmxFields.hiddenField("company", m.company)}
        |  ${HtmxFields.hiddenField("mode", mode)}
        |
-       |  ${HtmxFields.textRow("Id", s"$formId-id", "id_display", m.id, readonly = !isCreate)}
-       |  ${HtmxFields.textRow("Name", s"$formId-name", "name", m.name)}
+       |  ${HtmxFields.textRow(I18n.t("id"), s"$formId-id", "id_display", m.id, readonly = !isCreate)}
+       |  ${HtmxFields.textRow(I18n.t("name"), s"$formId-name", "name", m.name)}
        |
-       |  ${HtmxFields.textareaRow("Description", s"$formId-desc", "description", m.description)}
-       |  ${HtmxFields.textRow("Parent", s"$formId-parent", "parent", m.parent)}
+       |  ${HtmxFields.textareaRow(I18n.t("description"), s"$formId-desc", "description", m.description)}
+       |  ${HtmxFields.textRow(I18n.t("parent"), s"$formId-parent", "parent", m.parent)}
        |
        |  <span></span>
        |  <span></span>

@@ -19,20 +19,20 @@ object ContactFormView:
        |  ${HtmxFields.hiddenField("company", c.company)}
        |  ${HtmxFields.hiddenField("mode", mode)}
        |
-       |  ${HtmxFields.textRow("Id", s"$formId-id", "id_display", c.id, readonly = !isCreate)}
-       |  ${HtmxFields.textRow("Name", s"$formId-name", "name", c.name)}
+       |  ${HtmxFields.textRow(I18n.t("id"), s"$formId-id", "id_display", c.id, readonly = !isCreate)}
+       |  ${HtmxFields.textRow(I18n.t("name"), s"$formId-name", "name", c.name)}
        |
-       |  ${HtmxFields.textareaRow("Description", s"$formId-desc", "description", c.description)}
-       |  ${HtmxFields.textRow("Street", s"$formId-street", "street", c.street)}
+       |  ${HtmxFields.textareaRow(I18n.t("description"), s"$formId-desc", "description", c.description)}
+       |  ${HtmxFields.textRow(I18n.t("street"), s"$formId-street", "street", c.street)}
        |
-       |  ${HtmxFields.textRow("Zip", s"$formId-zip", "zip", c.zip)}
-       |  ${HtmxFields.textRow("City", s"$formId-city", "city", c.city)}
+       |  ${HtmxFields.textRow(I18n.t("zip"), s"$formId-zip", "zip", c.zip)}
+       |  ${HtmxFields.textRow(I18n.t("city"), s"$formId-city", "city", c.city)}
        |
-       |  ${HtmxFields.textRow("State", s"$formId-state", "state", c.state)}
-       |  ${HtmxFields.textRow("Country", s"$formId-country", "country", c.country)}
+       |  ${HtmxFields.textRow(I18n.t("state"), s"$formId-state", "state", c.state)}
+       |  ${HtmxFields.textRow(I18n.t("country"), s"$formId-country", "country", c.country)}
        |
-       |  ${HtmxFields.textRow("Phone", s"$formId-phone", "phone", c.phone)}
-       |  ${HtmxFields.textRow("Email", s"$formId-email", "email", c.email)}
+       |  ${HtmxFields.textRow(I18n.t("phone"), s"$formId-phone", "phone", c.phone)}
+       |  ${HtmxFields.textRow(I18n.t("email"), s"$formId-email", "email", c.email)}
        |
        |  <span></span>
        |  <span></span>

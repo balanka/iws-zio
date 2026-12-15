@@ -12,7 +12,10 @@ object ArticleCombinedPage:
 
   private val prefix = "article"
 
-  private type Repos = ArticleRepository & AccountRepository & VatRepository& MasterfileRepository
+  private def langOf(req: Request): String =
+    req.cookie("locale").map(_.content).getOrElse("en")
+
+  private type Repos = ArticleRepository & AccountRepository & VatRepository & MasterfileRepository
 
   private def blank(company: String): Article =
     Article(
@@ -34,13 +37,13 @@ object ArticleCombinedPage:
       company        = company
     )
 
-  private def buildBody(company: String): ZIO[Repos, RepositoryError, String] =
+  private def buildBody(company: String, lang: String): ZIO[Repos, RepositoryError, String] =
     for {
-      all  <- ArticleRepository.all((ModelId.ARTICLE.modelid, company))
-      accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-      vats <- VatRepository.all((ModelId.VAT.modelid, company))
+      all   <- ArticleRepository.all((ModelId.ARTICLE.modelid, company))
+      accs  <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
+      vats  <- VatRepository.all((ModelId.VAT.modelid, company))
       units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
-    } yield {
+    } yield I18n.withLocale(lang) {
       val sorted      = all.sortBy(_.id)
       val initialSize = 20
       val slice       = sorted.take(initialSize)
@@ -54,22 +57,28 @@ object ArticleCombinedPage:
       Html.getX(prefix, ModelId.ARTICLE.modelid, company, formHtml, listHtml)
     }
 
-  private def render(company: String): ZIO[Repos, Nothing, Response] =
-    buildBody(company)
-      .map(bodyHtml => HtmxResponse.htmlNoCache(HtmxPage.renderRaw("Article", bodyHtml)))
+  private def render(company: String, lang: String): ZIO[Repos, Nothing, Response] =
+    buildBody(company, lang)
+      .map(bodyHtml =>
+        I18n.withLocale(lang) {
+          HtmxResponse.htmlNoCache(HtmxPage.renderRaw(I18n.t("article"), bodyHtml))
+        })
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
-  private def renderFragment(company: String): ZIO[Repos, Nothing, Response] =
-    buildBody(company)
-      .map(bodyHtml => HtmxResponse.htmlNoCache(bodyHtml))
+  private def renderFragment(company: String, lang: String): ZIO[Repos, Nothing, Response] =
+    buildBody(company, lang)
+      .map(bodyHtml =>
+        I18n.withLocale(lang) {
+          HtmxResponse.htmlNoCache(bodyHtml)
+        })
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
   private val pageGet: Route[Repos, Response] =
     Method.GET / "article-combined-htmx" / string("company") ->
-      handler { (company: String, _: Request) => render(company) }
+      handler { (company: String, req: Request) =>render(company, langOf(req))}
 
   private val fragmentGet: Route[Repos, Response] =
     Method.GET / "html" / "article-combined" / string("company") ->
-      handler { (company: String, _: Request) => renderFragment(company) }
+      handler { (company: String, req: Request) =>renderFragment(company, langOf(req))}
 
   val routes: Routes[Repos, Response] = Routes(pageGet, fragmentGet)

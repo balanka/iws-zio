@@ -8,7 +8,7 @@ import zio.http._
 object PermissionHtmlEndpoint:
 
   type Repos = PermissionRepository
-
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(company: String): Permission =
     Permission(
       id = -1, name = "", description = "", short = "",

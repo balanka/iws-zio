@@ -9,15 +9,20 @@ object FmoduleHtmlEndpoint:
 
   type Repos = FModuleRepository & AccountRepository
 
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+
   private def blank(company: String): Fmodule =
     Fmodule(id = -1, name = "", description = "", parent = "", copyFrom = "",
       account = "-1", isDebit = false, accFilter = "", oaccFilter = "", template1 = "", template2 = "",
       modelid = ModelId.FMODULE.modelid, company = company)
 
-  private def renderFmodule(m: Fmodule, mode: String = "view")
+  private def renderFmodule(m: Fmodule, lang: String, mode: String = "view")
   : ZIO[AccountRepository, com.kabasoft.iws.domain.AppError.RepositoryError, String] =
     AccountRepository.all((ModelId.ACCOUNT.modelid, m.company))
-      .map(accounts => FmoduleFormView.render(m, accounts, mode))
+      .map(accounts =>
+        I18n.withLocale(lang) {
+          FmoduleFormView.render(m, accounts, mode)
+        })
 
   private def applyParams(existing: Fmodule, params: Map[String, String]): Fmodule =
     existing.copy(
@@ -58,6 +63,7 @@ object FmoduleHtmlEndpoint:
   private val listGet: Route[FModuleRepository, Response] =
     Method.GET / "html" / "fmodule-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -70,12 +76,14 @@ object FmoduleHtmlEndpoint:
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              FmoduleListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+                FmoduleListView.render(
+                  HtmxTable.Page(slice, page, size, total, sort),
+                  company,
+                  query,
+                  filterValues = filters
+                )
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -83,19 +91,23 @@ object FmoduleHtmlEndpoint:
 
   private val formNew: Route[AccountRepository, Response] =
     Method.GET / "html" / "fmodule" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           .map(accs => HtmxResponse.html(
-            FmoduleFormView.render(blank(company), accs, mode = "create")))
+            I18n.withLocale(lang) {
+              FmoduleFormView.render(blank(company), accs, mode = "create")
+            }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formGet: Route[Repos, Response] =
     Method.GET / "html" / "fmodule" / int("id") / int("modelid") / string("company") ->
-      handler { (id: Int, modelid: Int, company: String, _: Request) =>
+      handler { (id: Int, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           m    <- FModuleRepository.getById((id, modelid, company))
-          html <- renderFmodule(m)
+          html <- renderFmodule(m, lang)
         } yield HtmxResponse.html(html))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
@@ -103,6 +115,7 @@ object FmoduleHtmlEndpoint:
   private val formPut: Route[Repos, Response] =
     Method.PUT / "html" / "fmodule" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         (for {
           body    <- req.body.asString
           params   = HtmxResponse.parseForm(body)
@@ -116,7 +129,7 @@ object FmoduleHtmlEndpoint:
           _        <- if mode == "create" then FModuleRepository.create(toSave).unit
           else FModuleRepository.modify(toSave).unit
           fresh    <- FModuleRepository.getById((toSave.id, modelid, company))
-          html     <- renderFmodule(fresh)
+          html     <- renderFmodule(fresh, lang)
         } yield HtmxResponse.html(html))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }

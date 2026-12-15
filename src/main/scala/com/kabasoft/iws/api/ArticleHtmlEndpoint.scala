@@ -9,6 +9,7 @@ object ArticleHtmlEndpoint:
 
   private def blank(company: String): Article = Article.dummy.copy(company = company)
 
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def applyParams(base: Article, params: Map[String, String]): Article =
     base.copy(
       id             = params.getOrElse("id_display",   base.id),
@@ -55,6 +56,7 @@ object ArticleHtmlEndpoint:
   private val listGet: Route[ArticleRepository, Response] =
     Method.GET / "html" / "article-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -62,17 +64,15 @@ object ArticleHtmlEndpoint:
 
         val filterKeys = List("id", "name", "description")
         val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
-
         ArticleRepository.all((ModelId.ARTICLE.modelid, company))
           .map { all =>
             val filtered = ListQuerySupport.applyFilters(all, query, filters, searchText, matches)
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              ArticleListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company, query, filterValues = filters
-              )
+              I18n.withLocale(lang) {
+              ArticleListView.render(HtmxTable.Page(slice, page, size, total, sort), company, query
+                , filterValues = filters)}
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -80,30 +80,35 @@ object ArticleHtmlEndpoint:
 
   private val formNew: Route[AccountRepository & VatRepository &MasterfileRepository, Response] =
     Method.GET / "html" / "article" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
           units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
-        } yield HtmxResponse.html(ArticleFormView.render(blank(company), accs, vats, units, mode = "create")))
+        } yield HtmxResponse.html( I18n.withLocale(lang) {ArticleFormView.render(blank(company), accs, vats, units, mode = "create")}))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formGet: Route[ArticleRepository & AccountRepository & VatRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "article" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           a    <- ArticleRepository.getById((id, modelid, company))
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
           units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
-        } yield HtmxResponse.html(ArticleFormView.render(a, accs, vats, units)))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+          ArticleFormView.render(a, accs, vats, units)}))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPut: Route[ArticleRepository & AccountRepository & VatRepository& MasterfileRepository, Response] =
     Method.PUT / "html" / "article" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         (for {
           body     <- req.body.asString
           params    = HtmxResponse.parseForm(body)
@@ -117,7 +122,7 @@ object ArticleHtmlEndpoint:
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats     <- VatRepository.all((ModelId.VAT.modelid, company))
           units <- MasterfileRepository.all((ModelId.QUANTITY_UNIT.modelid, company))
-        } yield HtmxResponse.html(ArticleFormView.render(fresh, accs, vats, units)))
+        } yield HtmxResponse.html( I18n.withLocale(lang) {ArticleFormView.render(fresh, accs, vats, units)}))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

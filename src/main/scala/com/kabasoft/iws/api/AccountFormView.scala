@@ -18,15 +18,15 @@ object AccountFormView:
     // ── Sections ────────────────────────────────────────────────────────
 
     val summarySection = HtmxCollapsible.section(
-      title = "Summary",
+      title = I18n.t("summary"),
       id    = s"$formId-sec-summary",
       open  = true,
       content =
         s"""
-           |${HtmxFields.textRow("Id",   s"$formId-id",   "id_display", acc.id, readonly = !isCreate)}
-           |${HtmxFields.textRow("Name", s"$formId-name", "name", acc.name)}
-           |${HtmxFields.textareaRow("Description", s"$formId-desc", "description", acc.description)}
-           |${HtmxFields.accountRow("Parent", s"$formId-parent", "account", accounts, acc.account)}
+           |${HtmxFields.textRow(I18n.t("id"),   s"$formId-id",   "id_display", acc.id, readonly = !isCreate)}
+           |${HtmxFields.textRow(I18n.t("name"), s"$formId-name", "name", acc.name)}
+           |${HtmxFields.textareaRow(I18n.t("description"), s"$formId-desc", "description", acc.description)}
+           |${HtmxFields.accountRow(I18n.t("parent"), s"$formId-parent", "account", accounts, acc.account)}
            |""".stripMargin)
 
     val settingsSection = HtmxCollapsible.section(
@@ -34,9 +34,9 @@ object AccountFormView:
       id    = s"$formId-sec-settings",
       content =
         s"""
-           |${HtmxFields.textRow("Currency", s"$formId-currency", "currency", acc.currency)}
-           |${HtmxFields.checkboxRow("Is debit",      s"$formId-debit", "isDebit",      acc.isDebit)}
-           |${HtmxFields.checkboxRow("Balance sheet", s"$formId-bs",    "balancesheet", acc.balancesheet)}
+           |${HtmxFields.textRow(I18n.t("currency"), s"$formId-currency", "currency", acc.currency)}
+           |${HtmxFields.checkboxRow("isDebit",      s"$formId-debit", "isDebit",      acc.isDebit)}
+           |${HtmxFields.checkboxRow(I18n.t("balancesheet"), s"$formId-bs",    "balancesheet", acc.balancesheet)}
            |<span></span>
            |""".stripMargin)
 

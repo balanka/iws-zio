@@ -8,7 +8,7 @@ import java.time.{Instant, LocalDate}
 object FinancialsCombinedPage:
 
   type Repos = FormLists.BaseEnv & FormLists.Cache
-
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(company: String, modelid: Int): FinancialsTransaction =
     val ld = LocalDate.now()
     FinancialsTransaction(
@@ -18,15 +18,17 @@ object FinancialsCombinedPage:
       posted = false, modelid = modelid,
       company = company, text = "", footText = "", lines = Nil)
 
-  private def renderForm(company: String, data: FormLists.FormData, initialModelid: Int): String =
-    FinancialsFormView.render(
-      t                  = blank(company, initialModelid),
-      fmodules           = data.fmodules,
-      stores             = data.stores,
-      accounts           = data.accounts,
-      contacts           = data.contacts,
-      copyFromCandidates = Nil,
+  private def renderForm(lang: String, company: String, data: FormLists.FormData, initialModelid: Int): String =
+    I18n.withLocale(lang) {
+      FinancialsFormView.render(
+          t                  = blank(company, initialModelid),
+          fmodules           = data.fmodules,
+          stores             = data.stores,
+          accounts           = data.accounts,
+          contacts           = data.contacts,
+          copyFromCandidates = Nil,
       mode               = "view")
+    }
 
   val routes: Routes[Repos, Response] =
     CombinedPageSupport.routesBase(

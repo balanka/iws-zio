@@ -9,7 +9,7 @@ object StoreHtmlEndpoint:
 
   type FormEnv = AccountRepository & MasterfileRepository & StockRepository
   type Repos   = StoreRepository & FormEnv
-
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(company: String): Store =
     Store(
       id          = "",

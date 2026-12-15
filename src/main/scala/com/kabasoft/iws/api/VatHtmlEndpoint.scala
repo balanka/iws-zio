@@ -7,9 +7,15 @@ import zio.http._
 
 object VatHtmlEndpoint:
 
-  private def renderVat(vat: Vat): ZIO[AccountRepository, com.kabasoft.iws.domain.AppError.RepositoryError, String] =
+  private def langOf(req: Request): String =
+    req.cookie("locale").map(_.content).getOrElse("en")
+
+  private def renderVat(vat: Vat, lang: String): ZIO[AccountRepository, com.kabasoft.iws.domain.AppError.RepositoryError, String] =
     AccountRepository.all((ModelId.ACCOUNT.modelid, vat.company))
-      .map(accs => VatFormView.render(vat, accs))
+      .map(accs =>
+        I18n.withLocale(lang) {
+          VatFormView.render(vat, accs)
+        })
 
   // ── List View ──────────────────────────────────────────────────────────
   private def orderingFor(key: String): Option[Ordering[Vat]] =
@@ -34,6 +40,7 @@ object VatHtmlEndpoint:
   private val listGet: Route[VatRepository, Response] =
     Method.GET / "html" / "vat-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -46,12 +53,14 @@ object VatHtmlEndpoint:
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              VatListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+                VatListView.render(
+                  HtmxTable.Page(slice, page, size, total, sort),
+                  company,
+                  query,
+                  filterValues = filters
+                )
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -59,17 +68,19 @@ object VatHtmlEndpoint:
 
   private val formGet: Route[VatRepository & AccountRepository, Response] =
     Method.GET / "html" / "vat" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         HtmxEndpoint.loadForm(
           id, modelid, company,
           load   = (id, modelid, company) => VatRepository.getById((id, modelid, company)),
-          render = (vat: Vat) => renderVat(vat)
+          render = (vat: Vat) => renderVat(vat, lang)
         )
       }
 
   private val formPut: Route[VatRepository & AccountRepository, Response] =
     Method.PUT / "html" / "vat" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         HtmxEndpoint.saveForm(
           req,
           load   = (id, modelid, company) => VatRepository.getById((id, modelid, company)),
@@ -81,7 +92,7 @@ object VatHtmlEndpoint:
             outputVatAccount = params.getOrElse("outputVatAccount", existing.outputVatAccount)
           ),
           save   = (vat: Vat) => VatRepository.modify(vat),
-          render = (vat: Vat) => renderVat(vat)
+          render = (vat: Vat) => renderVat(vat, lang)
         )
       }
 

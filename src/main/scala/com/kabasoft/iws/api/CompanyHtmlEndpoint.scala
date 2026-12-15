@@ -7,6 +7,8 @@ import zio.http._
 
 object CompanyHtmlEndpoint:
 
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+
   private def blank(company: String): Company =
     Company(
       id = "", name = "", street = "", zip = "", city = "", state = "",
@@ -65,6 +67,7 @@ object CompanyHtmlEndpoint:
   private val listGet: Route[CompanyRepository, Response] =
     Method.GET / "html" / "company-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -77,12 +80,14 @@ object CompanyHtmlEndpoint:
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              CompanyListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+                CompanyListView.render(
+                  HtmxTable.Page(slice, page, size, total, sort),
+                  company,
+                  query,
+                  filterValues = filters
+                )
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -90,28 +95,37 @@ object CompanyHtmlEndpoint:
 
   private val formNew: Route[AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "company" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           accs  <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           banks <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-        } yield HtmxResponse.html(CompanyFormView.render(blank(company), accs, banks, mode = "create")))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+            CompanyFormView.render(blank(company), accs, banks, mode = "create")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formGet: Route[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "company" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           c     <- CompanyRepository.getById((id, modelid))
           accs  <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           banks <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-        } yield HtmxResponse.html(CompanyFormView.render(c, accs, banks, mode = "view")))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+            CompanyFormView.render(c, accs, banks, mode = "view")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPut: Route[CompanyRepository & AccountRepository & MasterfileRepository, Response] =
     Method.PUT / "html" / "company" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         (for {
           body     <- req.body.asString
           params    = HtmxResponse.parseForm(body)
@@ -124,7 +138,10 @@ object CompanyHtmlEndpoint:
           fresh    <- CompanyRepository.getById((toSave.id, modelid))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           banks    <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-        } yield HtmxResponse.html(CompanyFormView.render(fresh, accs, banks, mode = "view")))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+            CompanyFormView.render(fresh, accs, banks, mode = "view")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

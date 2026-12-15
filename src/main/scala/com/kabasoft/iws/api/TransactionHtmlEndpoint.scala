@@ -17,7 +17,7 @@ object TransactionHtmlEndpoint:
     AccountRepository & ArticleRepository & FModuleRepository &
       PartnerRepository & StoreRepository & TransactionRepository &
       TransactionService & VatRepository & FormLists.Cache
-
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def orderingFor(key: String): Option[Ordering[Transaction]] =
     key match
       case "id" => Some(Ordering.by(_.id.toLong))
@@ -76,6 +76,7 @@ object TransactionHtmlEndpoint:
 
     val lines: List[TransactionDetails] =
       HtmxFormIndex.parseIndexed(params, "lines").map { m =>
+        ZIO.logInfo(s"Processing line: $m")
         val qty   = new java.math.BigDecimal(m.getOrElse("quantity", "0"))
         val price = new java.math.BigDecimal(m.getOrElse("price",    "0"))
         val code  = m.getOrElse("vatCode", "-1")
@@ -87,7 +88,7 @@ object TransactionHtmlEndpoint:
             .getOrElse(transDate)
 
         TransactionDetails(
-          id          = m.getOrElse("id", "-1").toLong,
+          id          = m.get("id").map(_.trim).filter(_.nonEmpty).flatMap(_.toLongOption).getOrElse(-1L),
           transid     = m.getOrElse("transid", base.id.toString).toLong,
           article     = m.getOrElse("article",     ""),
           articleName = m.getOrElse("articleName", ""),
@@ -171,7 +172,7 @@ object TransactionHtmlEndpoint:
   private val formNew: Route[FormEnv, Response] =
     Method.GET / "html" / "transaction" / "new-form" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang = langOf(req)
         (for {
           data       <- loadLists(company)
           candidates <- loadCandidates(company, modelid)
@@ -195,7 +196,7 @@ object TransactionHtmlEndpoint:
   private val formGet: Route[FormEnv, Response] =
     Method.GET / "html" / "transaction" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang = langOf(req)
         id.toLongOption match
           case Some(lid) =>
             (for {
@@ -209,7 +210,7 @@ object TransactionHtmlEndpoint:
   private val formCopyFrom: Route[FormEnv, Response] =
     Method.GET / "html" / "transaction" / "copy-from" ->
       handler { (req: Request) =>
-        val lang    = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang    = langOf(req)
         val srcId   = req.queryParam("copyFrom").flatMap(_.toLongOption)
         val modelid = req.queryParam("record_modelid").flatMap(_.toIntOption).getOrElse(-1)
         val company = req.queryParam("company").getOrElse("")
@@ -242,31 +243,27 @@ object TransactionHtmlEndpoint:
   private val formPut: Route[FormEnv, Response] =
     Method.PUT / "html" / "transaction" ->
       handler { (req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang =langOf(req)
         (for {
           body   <- req.body.asString
           params  = HtmxResponse.parseForm(body)
 
           rawMode = params.getOrElse("mode", "view")
           company = params.getOrElse("company", "").trim
-
           _ <- if company.isEmpty then
             ZIO.fail(new RuntimeException("Missing 'company' in form submission"))
           else ZIO.unit
 
-          lookupId =
-            params.get("id_display").flatMap(_.toLongOption).filter(_ > 0)
+          lookupId = params.get("id_display").flatMap(_.toLongOption).filter(_ > 0)
               .orElse(params.get("id").flatMap(_.toLongOption).filter(_ > 0))
 
-          modelid0 =
-            params.get("record_modelid").flatMap(_.toIntOption).filter(_ > 0)
+          modelid0 = params.get("record_modelid").flatMap(_.toIntOption).filter(_ > 0)
               .orElse(params.get("modelid").flatMap(_.toIntOption).filter(_ > 0))
 
           modelid = modelid0.getOrElse(ModelId.TRANSACTION.modelid)
           mode    = if rawMode == "create" || lookupId.isEmpty then "create" else "view"
 
           data <- loadLists(company)
-
           existing <- if mode == "create" then ZIO.succeed(blank(company, modelid))
           else
             lookupId match
@@ -298,7 +295,7 @@ object TransactionHtmlEndpoint:
   private val formCancel: Route[FormEnv, Response] =
     Method.PUT / "html" / "transaction" / "cancel" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang = langOf(req)
         id.toLongOption match
           case Some(lid) =>
             (for {
@@ -313,7 +310,7 @@ object TransactionHtmlEndpoint:
   private val formPost: Route[FormEnv, Response] =
     Method.PUT / "html" / "transaction" / "post" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang = langOf(req)
         id.toLongOption match
           case Some(lid) =>
             (for {
@@ -328,7 +325,7 @@ object TransactionHtmlEndpoint:
   private val formPostAll: Route[FormEnv, Response] =
     Method.PUT / "html" / "transaction" / "post-all" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang = langOf(req)
         (for {
           all <- TransactionRepository.all((modelid, company))
           ids  = all.filterNot(_.posted).map(t => (t.id, modelid))
@@ -342,7 +339,7 @@ object TransactionHtmlEndpoint:
   private val listGet: Route[FormEnv, Response] =
     Method.GET / "html" / "transaction-list" ->
       handler { (req: Request) =>
-        val lang    = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang    = langOf(req)
         val modelid = req.queryParam("modelid").flatMap(_.toIntOption).getOrElse(-1)
         val company = req.queryParam("company").getOrElse("")
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
@@ -385,7 +382,7 @@ object TransactionHtmlEndpoint:
   private val formPrint: Route[FormEnv, Response] =
     Method.GET / "html" / "transaction" / "print" / string("id") / int("modelid") / string("company") ->
       handler { (id: String, modelid: Int, company: String, req: Request) =>
-        val lang = req.cookie("locale").map(_.content).getOrElse("en")
+        val lang =langOf(req)
         id.toLongOption match
           case Some(lid) =>
             (for {

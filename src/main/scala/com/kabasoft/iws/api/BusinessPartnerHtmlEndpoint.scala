@@ -15,6 +15,8 @@ object BusinessPartnerHtmlEndpoint:
     BankAccountRepository & MasterfileRepository
   type Repos   = PartnerKind.Env & FormEnv
 
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+
   // ── Params → entity ─────────────────────────────────────────────────────
   private def applyParams(existing: BusinessPartner, kind: PartnerKind, params: Map[String, String]): BusinessPartner =
     val parentId = params.getOrElse("id_display", existing.id)
@@ -74,7 +76,7 @@ object BusinessPartnerHtmlEndpoint:
       case _ => existing
 
   // ── Form renderer ───────────────────────────────────────────────────────
-  private def renderForm(kind: PartnerKind)(p: BusinessPartner, mode: String = "view")
+  private def renderForm(kind: PartnerKind, lang: String)(p: BusinessPartner, mode: String = "view")
   : ZIO[FormEnv, com.kabasoft.iws.domain.AppError.RepositoryError, String] =
     for {
       accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, p.company))
@@ -90,8 +92,9 @@ object BusinessPartnerHtmlEndpoint:
         case s: Supplier => s.copy(bankaccounts = bankAccs)
         case e: Employee => e.copy(bankaccounts = bankAccs)
         case _           => p
-    } yield BusinessPartnerFormView.render(
-      withBanks, accs, vats, contacts, bankMf, kind, mode)
+    } yield I18n.withLocale(lang) {
+      BusinessPartnerFormView.render(withBanks, accs, vats, contacts, bankMf, kind, mode)
+    }
 
   // ── List Sorting/Filtering Helpers ──────────────────────────────────────
   private def orderingFor(key: String): Option[Ordering[BusinessPartner]] =
@@ -123,6 +126,7 @@ object BusinessPartnerHtmlEndpoint:
   // ── List handler ────────────────────────────────────────────────────────
   private def handleList(kind: PartnerKind, company: String, req: Request)
   : ZIO[PartnerKind.Env, Nothing, Response] =
+    val lang    = langOf(req)
     val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
     val query   = req.queryParam("q").getOrElse("")
     val size    = req.queryParam("size").flatMap(_.toIntOption)
@@ -143,13 +147,15 @@ object BusinessPartnerHtmlEndpoint:
         val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
 
         HtmxResponse.html(
-          BusinessPartnerListView.render(
-            HtmxTable.Page(slice, page, size, total, sort),
-            company,
-            query,
-            kind,
-            filterValues = filters
-          )
+          I18n.withLocale(lang) {
+            BusinessPartnerListView.render(
+              HtmxTable.Page(slice, page, size, total, sort),
+              company,
+              query,
+              kind,
+              filterValues = filters
+            )
+          }
         )
       }
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -158,7 +164,8 @@ object BusinessPartnerHtmlEndpoint:
   private val formNew
   : Route[AccountRepository & VatRepository & PartnerRepository & MasterfileRepository, Response] =
     Method.GET / "html" / string("prefix") / "new-form" / int("modelid") / string("company") ->
-      handler { (prefix: String, modelid: Int, company: String, _: Request) =>
+      handler { (prefix: String, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         PartnerKind.fromPrefix(prefix) match
           case Some(kind) =>
             (for {
@@ -167,25 +174,28 @@ object BusinessPartnerHtmlEndpoint:
               contacts <- PartnerRepository.all((ModelId.CONTACT.modelid, company))
               bankMf <- MasterfileRepository.all((ModelId.BANK.modelid, company))
             } yield HtmxResponse.html(
-              BusinessPartnerFormView.render(
-                PartnerKind.blank(kind, company), accs, vats, contacts, bankMf, kind,
-                mode = "create")))
+              I18n.withLocale(lang) {
+                BusinessPartnerFormView.render(
+                  PartnerKind.blank(kind, company), accs, vats, contacts, bankMf, kind,
+                  mode = "create")
+              }))
               .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
           case None =>
             ZIO.succeed(Response.status(Status.NotFound))
       }
 
   // ── Form handlers ───────────────────────────────────────────────────────
-  private def handleFormGet(kind: PartnerKind)(id: String, modelid: Int, company: String)
+  private def handleFormGet(kind: PartnerKind, lang: String)(id: String, modelid: Int, company: String)
   : ZIO[Repos, Nothing, Response] =
     (for {
       p    <- PartnerKind.load(kind, id, modelid, company)
-      html <- renderForm(kind)(p)
+      html <- renderForm(kind, lang)(p)
     } yield HtmxResponse.html(html))
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
   private def handleFormPut(kind: PartnerKind, req: Request)
   : ZIO[Repos, Nothing, Response] =
+    val lang = langOf(req)
     (for {
       body     <- req.body.asString
       params    = HtmxResponse.parseForm(body)
@@ -199,7 +209,7 @@ object BusinessPartnerHtmlEndpoint:
       _        <- if mode == "create" then PartnerKind.create(kind, toSave)
       else PartnerKind.save(toSave)
       fresh    <- PartnerKind.load(kind, toSave.id, modelid, company)
-      html     <- renderForm(kind)(fresh)
+      html     <- renderForm(kind, lang)(fresh)
     } yield HtmxResponse.html(html))
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
@@ -218,18 +228,18 @@ object BusinessPartnerHtmlEndpoint:
 
   private val customerGet: Route[Repos, Response] =
     Method.GET / "html" / "customer" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
-        handleFormGet(PartnerKind.Customer)(id, modelid, company) }
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        handleFormGet(PartnerKind.Customer, langOf(req))(id, modelid, company) }
 
   private val supplierGet: Route[Repos, Response] =
     Method.GET / "html" / "supplier" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
-        handleFormGet(PartnerKind.Supplier)(id, modelid, company) }
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        handleFormGet(PartnerKind.Supplier, langOf(req))(id, modelid, company) }
 
   private val employeeGet: Route[Repos, Response] =
     Method.GET / "html" / "employee" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
-        handleFormGet(PartnerKind.Employee)(id, modelid, company) }
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        handleFormGet(PartnerKind.Employee, langOf(req))(id, modelid, company) }
 
   private val customerPut: Route[Repos, Response] =
     Method.PUT / "html" / "customer" ->
@@ -247,16 +257,19 @@ object BusinessPartnerHtmlEndpoint:
   private def newRouteFor(kind: PartnerKind, prefix: String)
   : Route[AccountRepository & VatRepository & PartnerRepository & MasterfileRepository, Response] =
     Method.GET / "html" / prefix / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           vats <- VatRepository.all((ModelId.VAT.modelid, company))
           contacts <- PartnerRepository.all((ModelId.CONTACT.modelid, company))
           bankMf <- MasterfileRepository.all((ModelId.BANK.modelid, company))
         } yield HtmxResponse.html(
-          BusinessPartnerFormView.render(
-            PartnerKind.blank(kind, company), accs, vats, contacts, bankMf, kind,
-            mode = "create")))
+          I18n.withLocale(lang) {
+            BusinessPartnerFormView.render(
+              PartnerKind.blank(kind, company), accs, vats, contacts, bankMf, kind,
+              mode = "create")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

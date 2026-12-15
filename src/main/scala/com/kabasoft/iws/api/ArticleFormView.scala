@@ -5,12 +5,13 @@ import java.math.BigDecimal
 
 object ArticleFormView:
 
-  private val stockColumns = List(
-    HtmxSubGrid.Column("id",       "Id",     "w-24"),
-    HtmxSubGrid.Column("store",    "Store",  "w-28"),
-    HtmxSubGrid.Column("quantity", "Qty",    "num w-20"),
-    HtmxSubGrid.Column("price",    "Price",  "num w-24"),
-    HtmxSubGrid.Column("charge",   "Charge", "w-20")
+  // Changed 'val' to 'def' to prevent caching
+  private def stockColumns = List(
+    HtmxSubGrid.Column("id",       I18n.t("id"),     "w-24"),
+    HtmxSubGrid.Column("store",    I18n.t("store"),  "w-28"),
+    HtmxSubGrid.Column("quantity", I18n.t("quantity"),    "num w-20"),
+    HtmxSubGrid.Column("price",    I18n.t("price"),  "num w-24"),
+    HtmxSubGrid.Column("charge",   I18n.t("charge"), "w-20"),
   )
 
   private def stockRows(a: Article): List[HtmxSubGrid.Row] =
@@ -26,7 +27,7 @@ object ArticleFormView:
               a:        Article,
               accounts: List[Account],
               vats:     List[Vat],
-              units:     List[Masterfile],
+              units:    List[Masterfile],
               mode:     String = "view"
             ): String =
     val isCreate  = mode == "create"
@@ -47,52 +48,52 @@ object ArticleFormView:
     // ── Sections ────────────────────────────────────────────────────────
 
     val summarySection = HtmxCollapsible.section(
-      title = "Summary",
+      title = I18n.t("summary"),
       id    = s"$formId-sec-summary",
       open  = true,
       content =
         s"""
-           |${HtmxFields.textRow("Id",   s"$formId-id",   "id_display", a.id, readonly = !isCreate)}
-           |${HtmxFields.textRow("Name", s"$formId-name", "name", a.name)}
-           |${HtmxFields.textareaRow("Description", s"$formId-desc", "description", a.description)}
-           |${HtmxFields.textRow("Parent", s"$formId-parent", "parent", a.parent)}
+           |${HtmxFields.textRow(I18n.t("id"),   s"$formId-id",   "id_display", a.id, readonly = !isCreate)}
+           |${HtmxFields.textRow(I18n.t("name"), s"$formId-name", "name", a.name)}
+           |${HtmxFields.textareaRow(I18n.t("description"), s"$formId-desc", "description", a.description)}
+           |${HtmxFields.textRow(I18n.t("parent"), s"$formId-parent", "parent", a.parent)}
            |""".stripMargin)
 
     val pricingSection = HtmxCollapsible.section(
-      title = "Pricing",
+      title = I18n.t("pricing"),
       id    = s"$formId-sec-pricing",
       content =
         s"""
-           |${HtmxFields.moneyRow("Sales price",    s"$formId-sprice",   "sprice",   a.sprice.toString,   a.currency)}
-           |${HtmxFields.moneyRow("Purchase price", s"$formId-pprice",   "pprice",   a.pprice.toString,   a.currency)}
-           |${HtmxFields.moneyRow("Average price",  s"$formId-avgPrice", "avgPrice", a.avgPrice.toString, a.currency)}
-           |${HtmxFields.currencyRow("Currency",    s"$formId-currency", "currency", a.currency)}
+           |${HtmxFields.moneyRow(I18n.t("sales.price"),    s"$formId-sprice",   "sprice",   a.sprice.toString,   a.currency)}
+           |${HtmxFields.moneyRow(I18n.t("purchase.price"), s"$formId-pprice",   "pprice",   a.pprice.toString,   a.currency)}
+           |${HtmxFields.moneyRow(I18n.t("average.price"),  s"$formId-avgPrice", "avgPrice", a.avgPrice.toString, a.currency)}
+           |${HtmxFields.currencyRow(I18n.t("currency"),    s"$formId-currency", "currency", a.currency)}
            |""".stripMargin)
 
     val unitsSection = HtmxCollapsible.section(
-      title = "Units",
+      title = I18n.t("units"),
       id    = s"$formId-sec-units",
       content =
         s"""
-           |${HtmxFields.masterfileRow("Quantity unit", s"$formId-qtyUnit", "quantityUnit", units, a.quantityUnit)}
-           |${HtmxFields.masterfileRow("Pack unit", s"$formId-qtyUnit", "packUnit", units, a.quantityUnit)}
-           |${HtmxFields.checkboxRow("Stocked",   s"$formId-stocked",  "stocked",      a.stocked)}
+           |${HtmxFields.masterfileRow(I18n.t("quantity.unit"), s"$formId-qtyUnit", "quantityUnit", units, a.quantityUnit)}
+           |${HtmxFields.masterfileRow(I18n.t("pack.unit"), s"$formId-qtyUnit", "packUnit", units, a.quantityUnit)}
+           |${HtmxFields.checkboxRow(I18n.t("stocked"),   s"$formId-stocked",  "stocked",      a.stocked)}
            |<span></span>
            |""".stripMargin)
 
     val accountsSection = HtmxCollapsible.section(
-      title = "Accounts",
+      title = I18n.t("accounts"),
       id    = s"$formId-sec-accounts",
       content =
         s"""
-           |${HtmxFields.accountRow("Stock account",   s"$formId-account", "account",        accounts, a.account)}
-           |${HtmxFields.accountRow("Expense account", s"$formId-oaccount","oaccount",       accounts, a.oaccount)}
-           |${HtmxFields.accountRow("Revenue account", s"$formId-revenue", "revenueAccount", accounts, a.revenueAccount)}
-           |${HtmxFields.vatRow("VAT code",            s"$formId-vatCode", "vatCode",        vats,     a.vatCode)}
+           |${HtmxFields.accountRow(I18n.t("stock.account"),   s"$formId-account", "account",        accounts, a.account)}
+           |${HtmxFields.accountRow(I18n.t("expense.account"), s"$formId-oaccount","oaccount",       accounts, a.oaccount)}
+           |${HtmxFields.accountRow(I18n.t("revenue.account"), s"$formId-revenue", "revenueAccount", accounts, a.revenueAccount)}
+           |${HtmxFields.vatRow(I18n.t("vat"),            s"$formId-vatCode", "vatCode",        vats,     a.vatCode)}
            |""".stripMargin)
 
     val stocksSection = HtmxCollapsible.section(
-      title = "Stocks",
+      title = I18n.t("stocks"),
       id    = s"$formId-sec-stocks",
       content =
         s"""

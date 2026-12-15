@@ -5,24 +5,14 @@ import java.nio.charset.StandardCharsets
 
 object HtmxResponse:
 
-  private val htmlHeaders =
-    Headers(
-      Header.Custom("Content-Type", "text/html; charset=UTF-8")
-    )
+  private val htmlHeaders = Headers(Header.Custom("Content-Type", "text/html; charset=UTF-8"))
 
   def html(body: String): Response =
-    Response(
-      status = Status.Ok,
-      headers = htmlHeaders,
-      body = Body.fromString(body, StandardCharsets.UTF_8)
-    )
+    Response(status = Status.Ok, headers = htmlHeaders, body = Body.fromString(body, StandardCharsets.UTF_8))
 
   def errorHtml(message: String): Response =
-    Response(
-      status = Status.InternalServerError,
-      headers = htmlHeaders,
-      body = Body.fromString(s"""<p style="color:red">Error: $message</p>""", StandardCharsets.UTF_8)
-    )
+    Response(status = Status.InternalServerError, headers = htmlHeaders,
+      body = Body.fromString(s"""<p style="color:red">Error: $message</p>""", StandardCharsets.UTF_8))
 
   def parseForm(body: String): Map[String, String] =
     body.split("&").flatMap { kv =>

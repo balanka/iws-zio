@@ -4,11 +4,11 @@ import com.kabasoft.iws.domain.Fmodule
 
 object FmoduleListView:
 
-  private val columns = List(
-    HtmxTable.Column("id",          "Id",          Some("100px")),
-    HtmxTable.Column("name",        "Name"),
-    HtmxTable.Column("parent",      "Parent",      Some("100px")),
-    HtmxTable.Column("description", "Description")
+  private def columns = List(
+    HtmxTable.Column("id",          I18n.t("id"),          Some("100px")),
+    HtmxTable.Column("name",        I18n.t("name")),
+    HtmxTable.Column("parent",      I18n.t("parent"),      Some("100px")),
+    HtmxTable.Column("description", I18n.t("description"))
   )
 
   def render(

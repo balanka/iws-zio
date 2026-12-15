@@ -16,7 +16,11 @@ object BusinessPartnerCombinedPage:
   type Repos = PartnerKind.Env & AccountRepository & VatRepository &
     PartnerRepository & MasterfileRepository
 
-  private def buildBody(kind: PartnerKind, company: String): ZIO[Repos, RepositoryError, String] =
+  private def langOf(req: Request): String =
+    req.cookie("locale").map(_.content).getOrElse("en")
+
+  private def buildBody(kind: PartnerKind, company: String, lang: String)
+  : ZIO[Repos, RepositoryError, String] =
     val prefix = kind.urlPrefix
     for {
       all      <- PartnerKind.loadAll(kind, company)
@@ -24,7 +28,7 @@ object BusinessPartnerCombinedPage:
       vats     <- VatRepository.all((ModelId.VAT.modelid, company))
       contacts <- PartnerRepository.all((ModelId.CONTACT.modelid, company))
       banks    <- MasterfileRepository.all((ModelId.BANK.modelid, company))
-    } yield {
+    } yield I18n.withLocale(lang) {
       val sorted      = all.sortBy(_.id)
       val initialSize = 20
       val slice       = sorted.take(initialSize)
@@ -36,39 +40,59 @@ object BusinessPartnerCombinedPage:
       Html.getX(prefix, kind.modelid, company, formHtml, listHtml)
     }
 
-  private def render(kind: PartnerKind, company: String): ZIO[Repos, Nothing, Response] =
-    buildBody(kind, company)
-      .map(bodyHtml => HtmxResponse.htmlNoCache(HtmxPage.renderRaw(kind.title, bodyHtml)))
+  private def render(kind: PartnerKind, company: String, lang: String)
+  : ZIO[Repos, Nothing, Response] =
+    buildBody(kind, company, lang)
+      .map(bodyHtml =>
+        I18n.withLocale(lang) {
+          HtmxResponse.htmlNoCache(HtmxPage.renderRaw(I18n.t(kind.title.toLowerCase), bodyHtml))
+        })
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
-  private def renderFragment(kind: PartnerKind, company: String): ZIO[Repos, Nothing, Response] =
-    buildBody(kind, company)
-      .map(bodyHtml => HtmxResponse.htmlNoCache(bodyHtml))
+  private def renderFragment(kind: PartnerKind, company: String, lang: String)
+  : ZIO[Repos, Nothing, Response] =
+    buildBody(kind, company, lang)
+      .map(bodyHtml =>
+        I18n.withLocale(lang) {
+          HtmxResponse.htmlNoCache(bodyHtml)
+        })
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
   private val customerPage: Route[Repos, Response] =
     Method.GET / "customer-combined-htmx" / string("company") ->
-      handler { (company: String, _: Request) => render(PartnerKind.Customer, company) }
+      handler { (company: String, req: Request) =>
+        render(PartnerKind.Customer, company, langOf(req))
+      }
 
   private val supplierPage: Route[Repos, Response] =
     Method.GET / "supplier-combined-htmx" / string("company") ->
-      handler { (company: String, _: Request) => render(PartnerKind.Supplier, company) }
+      handler { (company: String, req: Request) =>
+        render(PartnerKind.Supplier, company, langOf(req))
+      }
 
   private val employeePage: Route[Repos, Response] =
     Method.GET / "employee-combined-htmx" / string("company") ->
-      handler { (company: String, _: Request) => render(PartnerKind.Employee, company) }
+      handler { (company: String, req: Request) =>
+        render(PartnerKind.Employee, company, langOf(req))
+      }
 
   private val customerFragment: Route[Repos, Response] =
     Method.GET / "html" / "customer-combined" / string("company") ->
-      handler { (company: String, _: Request) => renderFragment(PartnerKind.Customer, company) }
+      handler { (company: String, req: Request) =>
+        renderFragment(PartnerKind.Customer, company, langOf(req))
+      }
 
   private val supplierFragment: Route[Repos, Response] =
     Method.GET / "html" / "supplier-combined" / string("company") ->
-      handler { (company: String, _: Request) => renderFragment(PartnerKind.Supplier, company) }
+      handler { (company: String, req: Request) =>
+        renderFragment(PartnerKind.Supplier, company, langOf(req))
+      }
 
   private val employeeFragment: Route[Repos, Response] =
     Method.GET / "html" / "employee-combined" / string("company") ->
-      handler { (company: String, _: Request) => renderFragment(PartnerKind.Employee, company) }
+      handler { (company: String, req: Request) =>
+        renderFragment(PartnerKind.Employee, company, langOf(req))
+      }
 
   val routes: Routes[Repos, Response] =
     Routes(customerPage, supplierPage, employeePage,

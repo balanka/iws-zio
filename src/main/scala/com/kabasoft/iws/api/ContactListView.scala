@@ -4,19 +4,24 @@ import com.kabasoft.iws.domain.Contact
 
 object ContactListView:
 
-  private val columns = List(
-    HtmxTable.Column("id",    "Id",    Some("80px"),  resizable = true),
-    HtmxTable.Column("name",  "Name",  None,          resizable = true),
-    HtmxTable.Column("city",  "City",  None,          resizable = true),
-    HtmxTable.Column("phone", "Phone", Some("120px"), resizable = true),
-    HtmxTable.Column("email", "Email", None,          resizable = true)
+  private def columns = List(
+    HtmxTable.Column("id",    I18n.t("id"), Some("20px"),  resizable = true),
+    HtmxTable.Column("name",  I18n.t("name"),  Some("50px"),          resizable = true),
+    HtmxTable.Column("street",  I18n.t("street"),  Some("40px"),          resizable = true),
+    HtmxTable.Column("zip",  I18n.t("zip"),  Some("10px"),          resizable = true),
+    HtmxTable.Column("city",  I18n.t("city"),  Some("30px"),          resizable = true),
+    HtmxTable.Column("state",  I18n.t("state"),  Some("20px"),          resizable = true),
+    HtmxTable.Column("country",  I18n.t("country"),  Some("20px"),          resizable = true),
+    HtmxTable.Column("phone", I18n.t("phone"), Some("20px"), resizable = true),
+    HtmxTable.Column("email", I18n.t("email"), Some("20px"),          resizable = true),
+    HtmxTable.Column("description",  I18n.t("description"),  Some("50px"),          resizable = true),
   )
 
   def render(
               page:         HtmxTable.Page[Contact],
               company:      String,
               query:        String,
-              filterValues: Map[String, String] = Map.empty, // ← ADDED
+              filterValues: Map[String, String] = Map.empty,
               rowMode:      HtmxTable.RowMode = HtmxTable.RowMode.Fetch("#contact-form"),
               detailFn:     Contact => String = c => s"/html/contact/${c.id}/${c.modelid}/${c.company}"
             ): String =
@@ -25,10 +30,10 @@ object ContactListView:
       columns      = columns,
       p            = page,
       rowCells     = c => List(c.id, c.name, c.city, c.phone, c.email),
-      cellClasses  = _ => List("", "", "", "", ""),
+      cellClasses  = _ => List("", "", "", "", "", "", "", "", "", ""),
       detailUrl    = detailFn,
       query        = query,
-      filterValues = filterValues, // ← PASS DOWN
+      filterValues = filterValues,
       rowMode      = rowMode,
       rowId        = (c: Contact) => c.id,
       selectionKey = s"contact:$company"

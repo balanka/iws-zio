@@ -7,7 +7,7 @@ import zio.http._
 import java.math.BigDecimal
 
 object AssetHtmlEndpoint:
-
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(company: String): Asset =
     Asset(
       id = "", name = "", description = "",
@@ -54,9 +54,11 @@ object AssetHtmlEndpoint:
         case "description" => a.description.toLowerCase.contains(v)
         case _             => true
 
+
   private val listGet: Route[AssetRepository, Response] =
     Method.GET / "html" / "asset-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -71,12 +73,9 @@ object AssetHtmlEndpoint:
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              AssetListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+              AssetListView.render(HtmxTable.Page(slice, page, size, total, sort), company, query, filterValues = filters)
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -84,28 +83,31 @@ object AssetHtmlEndpoint:
 
   private val formNew: Route[AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "asset" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
-        } yield HtmxResponse.html(AssetFormView.render(blank(company), accs, currencies, mode = "create")))
+        } yield HtmxResponse.html(I18n.withLocale(lang) {AssetFormView.render(blank(company), accs, currencies, mode = "create")}))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formGet: Route[AssetRepository & AccountRepository & MasterfileRepository, Response] =
     Method.GET / "html" / "asset" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           a    <- AssetRepository.getById((id, modelid, company))
           accs <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
-        } yield HtmxResponse.html(AssetFormView.render(a, accs, currencies )))
+        } yield HtmxResponse.html(I18n.withLocale(lang) {AssetFormView.render(a, accs, currencies )}))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPut: Route[AssetRepository & AccountRepository& MasterfileRepository, Response] =
     Method.PUT / "html" / "asset" ->
       handler { (req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           body     <- req.body.asString
           params    = HtmxResponse.parseForm(body)
@@ -118,7 +120,7 @@ object AssetHtmlEndpoint:
           fresh    <- AssetRepository.getById((toSave.id, modelid, company))
           accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
           currencies <- MasterfileRepository.all((ModelId.CURRENCY.modelid, company))
-        } yield HtmxResponse.html(AssetFormView.render(fresh, accs, currencies)))
+        } yield HtmxResponse.html(I18n.withLocale(lang) {AssetFormView.render(fresh, accs, currencies)}))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

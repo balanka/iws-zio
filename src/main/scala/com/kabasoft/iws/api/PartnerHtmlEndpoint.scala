@@ -7,7 +7,7 @@ import zio.http._
 
 object PartnerHtmlEndpoint:
 
-  // ── List View ──────────────────────────────────────────────────────────
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def orderingFor(key: String): Option[Ordering[Contact]] =
     key match
       case "id"    => Some(Ordering.by(_.id))

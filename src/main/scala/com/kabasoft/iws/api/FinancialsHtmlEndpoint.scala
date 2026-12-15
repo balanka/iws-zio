@@ -51,7 +51,7 @@ object FinancialsHtmlEndpoint:
               .getOrElse(transDate)
 
           FinancialsTransactionDetails(
-            id           = bd(m.getOrElse("id", "-1")).longValue(),
+            id          = m.get("id").map(_.trim).filter(_.nonEmpty).flatMap(_.toLongOption).getOrElse(-1L),
             transid      = bd(m.getOrElse("transid", base.id.toString)).longValue(),
             account      = Option(m.getOrElse("account", "")).getOrElse(""),
             side         = side,

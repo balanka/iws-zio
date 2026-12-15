@@ -8,7 +8,6 @@ import java.time.{Instant, LocalDate}
 object TransactionCombinedPage:
 
   type Repos = FormLists.WithArticlesAndVats & FormLists.Cache
-
   private def blank(company: String, modelid: Int): Transaction =
     val ld = LocalDate.now()
     Transaction(
@@ -18,17 +17,19 @@ object TransactionCombinedPage:
       posted = false, modelid = modelid,
       company = company, text = "", footText = "", lines = Nil)
 
-  private def renderForm(company: String, data: FormLists.FormData, initialModelid: Int): String =
-    TransactionFormView.render(
-      t                  = blank(company, initialModelid),
-      fmodules           = data.fmodules,
-      stores             = data.stores,
-      accounts           = data.accounts,
-      articles           = data.articles,
-      vats               = data.vats,
-      contacts           = data.contacts,
-      copyFromCandidates = Nil,
+  private def renderForm(lang: String, company: String, data: FormLists.FormData, initialModelid: Int): String =
+    I18n.withLocale(lang) {
+        TransactionFormView.render(
+          t                  = blank(company, initialModelid),
+          fmodules           = data.fmodules,
+          stores             = data.stores,
+          accounts           = data.accounts,
+          articles           = data.articles,
+          vats               = data.vats,
+          contacts           = data.contacts,
+          copyFromCandidates = Nil,
       mode               = "view")
+    }
 
   val routes: Routes[Repos, Response] =
     CombinedPageSupport.routesWithArticlesAndVats(

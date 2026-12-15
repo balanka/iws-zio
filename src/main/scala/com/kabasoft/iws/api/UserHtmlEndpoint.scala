@@ -9,6 +9,9 @@ object UserHtmlEndpoint:
 
   type Repos = UserRepository
 
+  private def langOf(req: Request): String =
+    req.cookie("locale").map(_.content).getOrElse("en")
+
   private def blank(company: String): User =
     User(
       id = -1, userName = "", firstName = "", lastName = "",
@@ -16,8 +19,12 @@ object UserHtmlEndpoint:
       company = company, modelid = ModelId.USER.modelid,
       roles = Nil, rights = Nil, modules = Nil)
 
-  private def renderUser(u: User, mode: String = "view")
-  : ZIO[Any, Nothing, String] = ZIO.succeed(UserFormView.render(u, mode))
+  private def renderUser(u: User, lang: String, mode: String = "view")
+  : ZIO[Any, Nothing, String] =
+    ZIO.succeed(
+      I18n.withLocale(lang) {
+        UserFormView.render(u, mode)
+      })
 
   private def applyParams(existing: User, params: Map[String, String]): User =
     existing.copy(
@@ -56,6 +63,7 @@ object UserHtmlEndpoint:
   private val listGet: Route[UserRepository, Response] =
     Method.GET / "html" / "user-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -68,12 +76,14 @@ object UserHtmlEndpoint:
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              UserListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+                UserListView.render(
+                  HtmxTable.Page(slice, page, size, total, sort),
+                  company,
+                  query,
+                  filterValues = filters
+                )
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -81,17 +91,21 @@ object UserHtmlEndpoint:
 
   private val formNew: Route[Any, Response] =
     Method.GET / "html" / "user" / "new" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         ZIO.succeed(HtmxResponse.html(
-          UserFormView.render(blank(company), mode = "create")))
+          I18n.withLocale(lang) {
+            UserFormView.render(blank(company), mode = "create")
+          }))
       }
 
   private val formGet: Route[Repos, Response] =
     Method.GET / "html" / "user" / int("id") / int("modelid") / string("company") ->
-      handler { (id: Int, modelid: Int, company: String, _: Request) =>
+      handler { (id: Int, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
           u    <- UserRepository.getById((id, modelid, company))
-          html <- renderUser(u)
+          html <- renderUser(u, lang)
         } yield HtmxResponse.html(html))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
@@ -99,6 +113,7 @@ object UserHtmlEndpoint:
   private val formPut: Route[Repos, Response] =
     Method.PUT / "html" / "user" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         (for {
           body    <- req.body.asString
           params   = HtmxResponse.parseForm(body)
@@ -112,7 +127,7 @@ object UserHtmlEndpoint:
           _        <- if mode == "create" then UserRepository.create(toSave).unit
           else UserRepository.modify(toSave).unit
           fresh    <- UserRepository.getById((toSave.id, modelid, company))
-          html     <- renderUser(fresh)
+          html     <- renderUser(fresh, lang)
         } yield HtmxResponse.html(html))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }

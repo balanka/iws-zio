@@ -9,14 +9,13 @@ object ContactHtmlEndpoint:
 
   type Repos = PartnerRepository
 
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+
   private def blank(company: String): Contact =
     Contact(
       id = "", name = "", description = "", street = "", zip = "",
       city = "", state = "", country = "", phone = "", email = "",
       company = company)
-
-  private def renderContact(c: Contact, mode: String = "view")
-  : ZIO[Any, Nothing, String] = ZIO.succeed(ContactFormView.render(c, mode))
 
   private def applyParams(existing: Contact, params: Map[String, String]): Contact =
     existing.copy(
@@ -34,17 +33,16 @@ object ContactHtmlEndpoint:
   // ── List Sorting/Filtering Helpers ──────────────────────────────────────
   private def orderingFor(key: String): Option[Ordering[Contact]] =
     key match
-      case "id"    => Some(Ordering.by(_.id))
-      case "name"  => Some(Ordering.by(_.name))
+      case "id"      => Some(Ordering.by(_.id))
+      case "name"    => Some(Ordering.by(_.name))
       case "street"  => Some(Ordering.by(_.street))
-      case "zip"  => Some(Ordering.by(_.zip))
-      case "city"  => Some(Ordering.by(_.city))
-      case "state" => Some(Ordering.by(_.state))
+      case "zip"     => Some(Ordering.by(_.zip))
+      case "city"    => Some(Ordering.by(_.city))
+      case "state"   => Some(Ordering.by(_.state))
       case "country" => Some(Ordering.by(_.country))
-      case "phone" => Some(Ordering.by(_.phone))
-      case "email" => Some(Ordering.by(_.email))
-
-      case _       => None
+      case "phone"   => Some(Ordering.by(_.phone))
+      case "email"   => Some(Ordering.by(_.email))
+      case _         => None
 
   private def searchText(c: Contact, q: String): Boolean =
     c.id.contains(q) || c.name.toLowerCase.contains(q.toLowerCase) || c.city.toLowerCase.contains(q.toLowerCase)
@@ -54,20 +52,21 @@ object ContactHtmlEndpoint:
     else
       val v = value.trim.toLowerCase
       key match
-        case "id"    => c.id.contains(v)
-        case "name"  => c.name.toLowerCase.contains(v)
-        case "zip"  => c.zip.toLowerCase.contains(v)
+        case "id"      => c.id.contains(v)
+        case "name"    => c.name.toLowerCase.contains(v)
+        case "zip"     => c.zip.toLowerCase.contains(v)
         case "street"  => c.street.toLowerCase.contains(v)
-        case "city"  => c.city.toLowerCase.contains(v)
-        case "country"  => c.country.toLowerCase.contains(v)
-        case "state"  => c.state.toLowerCase.contains(v)
-        case "phone" => c.phone.toLowerCase.contains(v)
-        case "email" => c.email.toLowerCase.contains(v)
-        case _       => true
+        case "city"    => c.city.toLowerCase.contains(v)
+        case "country" => c.country.toLowerCase.contains(v)
+        case "state"   => c.state.toLowerCase.contains(v)
+        case "phone"   => c.phone.toLowerCase.contains(v)
+        case "email"   => c.email.toLowerCase.contains(v)
+        case _         => true
 
   private val listGet: Route[PartnerRepository, Response] =
     Method.GET / "html" / "contact-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -81,12 +80,14 @@ object ContactHtmlEndpoint:
             val sorted   = ListQuerySupport.applySort(filtered, sort, orderingFor)
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
             HtmxResponse.html(
-              ContactListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+                ContactListView.render(
+                  HtmxTable.Page(slice, page, size, total, sort),
+                  company,
+                  query,
+                  filterValues = filters
+                )
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
@@ -94,24 +95,31 @@ object ContactHtmlEndpoint:
 
   private val formNew: Route[Any, Response] =
     Method.GET / "html" / "contact" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         ZIO.succeed(HtmxResponse.html(
-          ContactFormView.render(blank(company), mode = "create")))
+          I18n.withLocale(lang) {
+            ContactFormView.render(blank(company), mode = "create")
+          }))
       }
 
   private val formGet: Route[Repos, Response] =
     Method.GET / "html" / "contact" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         (for {
-          c    <- PartnerRepository.getById((id, modelid, company))
-          html <- renderContact(c)
-        } yield HtmxResponse.html(html))
+          c <- PartnerRepository.getById((id, modelid, company))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+            ContactFormView.render(c)
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPut: Route[Repos, Response] =
     Method.PUT / "html" / "contact" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         (for {
           body    <- req.body.asString
           params   = HtmxResponse.parseForm(body)
@@ -125,8 +133,10 @@ object ContactHtmlEndpoint:
           _        <- if mode == "create" then PartnerRepository.create(toSave).unit
           else PartnerRepository.modify(toSave).unit
           fresh    <- PartnerRepository.getById((toSave.id, modelid, company))
-          html     <- renderContact(fresh)
-        } yield HtmxResponse.html(html))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+            ContactFormView.render(fresh)
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

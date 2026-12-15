@@ -31,7 +31,7 @@ object TransactionFormView:
       vats.map(v => v.id -> Map("rate" -> v.percent.toString)).toMap
 
     List(
-      HtmxSubGrid.Column("id",          I18n.t("id"),       "w-16", printHidden = true, hidden   = true),
+      HtmxSubGrid.Column("id",          I18n.t("id"),       "w-16", printHidden = true),
       HtmxSubGrid.Column("article",     I18n.t("article"),  "w-40",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = articleOptions,

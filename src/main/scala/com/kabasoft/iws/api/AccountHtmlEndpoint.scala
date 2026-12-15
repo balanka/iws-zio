@@ -6,7 +6,7 @@ import zio._
 import zio.http._
 
 object AccountHtmlEndpoint:
-
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(company: String): Account =
     Account(
       id           = "",
@@ -58,6 +58,7 @@ object AccountHtmlEndpoint:
   private val listGet: Route[AccountRepository, Response] =
     Method.GET / "html" / "account-list" / string("company") ->
       handler { (company: String, req: Request) =>
+        val lang = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption)
@@ -77,41 +78,49 @@ object AccountHtmlEndpoint:
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
 
             HtmxResponse.html(
-              AccountListView.render(
-                page         = HtmxTable.Page(slice, page, size, total, sort),
-                company      = company,
-                query        = query,
-                filterValues = filters
-              )
-            )
+              I18n.withLocale(lang) {
+                AccountListView.render(
+                  page = HtmxTable.Page(slice, page, size, total, sort),
+                  company = company,
+                  query = query,
+                  filterValues = filters
+                )
+              })
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formNew: Route[AccountRepository, Response] =
     Method.GET / "html" / "account" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (_: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         AccountRepository
           .all((ModelId.ACCOUNT.modelid, company))
           .map(all => HtmxResponse.html(
-            AccountFormView.render(blank(company), all, mode = "create")))
+            I18n.withLocale(lang) {
+              AccountFormView.render(blank(company), all, mode = "create")
+            }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formGet: Route[AccountRepository, Response] =
     Method.GET / "html" / "account" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           acc <- AccountRepository.getById((id, modelid, company))
           all <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
         } yield HtmxResponse.html(
-          AccountFormView.render(acc, all, mode = "view")))
+          I18n.withLocale(lang) {
+            AccountFormView.render(acc, all, mode = "view")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPut: Route[AccountRepository, Response] =
     Method.PUT / "html" / "account" ->
       handler { (req: Request) =>
+        val lang = req.cookie("locale").map(_.content).getOrElse("en")
         (for {
           body     <- req.body.asString
           params    = HtmxResponse.parseForm(body)
@@ -127,7 +136,9 @@ object AccountHtmlEndpoint:
           fresh   <- AccountRepository.getById((toSave.id, modelid, company))
           all     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
         } yield HtmxResponse.html(
-          AccountFormView.render(fresh, all, mode = "view")))
+          I18n.withLocale(lang) {
+            AccountFormView.render(fresh, all, mode = "view")
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

@@ -7,6 +7,7 @@ import zio.http._
 
 object MasterfileHtmlEndpoint:
 
+  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(modelid: Int, company: String): Masterfile =
     Masterfile(id = "", modelid = modelid, company = company)
 
@@ -43,6 +44,7 @@ object MasterfileHtmlEndpoint:
   private val listGet: Route[MasterfileRepository, Response] =
     Method.GET / "html" / "masterfile-list" / int("modelid") / string("company") ->
       handler { (modelid: Int, company: String, req: Request) =>
+        val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
@@ -56,37 +58,47 @@ object MasterfileHtmlEndpoint:
             val (slice, total) = ListQuerySupport.paginate(sorted, page, size)
 
             HtmxResponse.html(
-              MasterfileListView.render(
-                HtmxTable.Page(slice, page, size, total, sort),
-                modelid,
-                company,
-                query,
-                filterValues = filters
-              )
+              I18n.withLocale(lang) {
+                MasterfileListView.render(
+                  HtmxTable.Page(slice, page, size, total, sort),
+                  modelid,
+                  company,
+                  query,
+                  filterValues = filters
+                )
+              }
             )
           }
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formNew: Route[Any, Response] =
-    // ✅ Changed from /new to /new-form to match React
     Method.GET / "html" / "masterfile" / "new-form" / int("modelid") / string("company") ->
-      handler { (modelid: Int, company: String, _: Request) =>
+      handler { (modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         ZIO.succeed(HtmxResponse.html(
-          MasterfileFormView.render(blank(modelid, company), mode = "create")))
+          I18n.withLocale(lang) {
+            MasterfileFormView.render(blank(modelid, company), mode = "create")
+          }))
       }
 
   private val formGet: Route[MasterfileRepository, Response] =
     Method.GET / "html" / "masterfile" / string("id") / int("modelid") / string("company") ->
-      handler { (id: String, modelid: Int, company: String, _: Request) =>
+      handler { (id: String, modelid: Int, company: String, req: Request) =>
+        val lang = langOf(req)
         MasterfileRepository.getById((id, modelid, company))
-          .map(m => HtmxResponse.html(MasterfileFormView.render(m)))
+          .map(m =>
+            HtmxResponse.html(
+              I18n.withLocale(lang) {
+                MasterfileFormView.render(m)
+              }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 
   private val formPut: Route[MasterfileRepository, Response] =
     Method.PUT / "html" / "masterfile" ->
       handler { (req: Request) =>
+        val lang = langOf(req)
         (for {
           body     <- req.body.asString
           params    = HtmxResponse.parseForm(body)
@@ -100,7 +112,10 @@ object MasterfileHtmlEndpoint:
           _        <- if mode == "create" then MasterfileRepository.create(toSave).unit
           else MasterfileRepository.modify(toSave).unit
           fresh    <- MasterfileRepository.getById((toSave.id, modelid, company))
-        } yield HtmxResponse.html(MasterfileFormView.render(fresh)))
+        } yield HtmxResponse.html(
+          I18n.withLocale(lang) {
+            MasterfileFormView.render(fresh)
+          }))
           .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
       }
 

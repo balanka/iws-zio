@@ -24,14 +24,14 @@ object VatFormView:
        |  ${HtmxFields.hiddenField("company", v.company)}
        |  ${HtmxFields.hiddenField("mode", mode)}
        |
-       |  ${HtmxFields.textRow("Id", s"$formId-id", "id_display", v.id, readonly = !isCreate)}
-       |  ${HtmxFields.textRow("Name", s"$formId-name", "name", v.name)}
+       |  ${HtmxFields.textRow(I18n.t("id"), s"$formId-id", "id_display", v.id, readonly = !isCreate)}
+       |  ${HtmxFields.textRow(I18n.t("name"), s"$formId-name", "name", v.name)}
        |
-       |  ${HtmxFields.textareaRow("Description", s"$formId-desc", "description", v.description)}
-       |  ${HtmxFields.numberRow("Percent", s"$formId-percent", "percent", v.percent.toString)}
+       |  ${HtmxFields.textareaRow(I18n.t("description"), s"$formId-desc", "description", v.description)}
+       |  ${HtmxFields.numberRow(I18n.t("percent"), s"$formId-percent", "percent", v.percent.toString)}
        |
-       |  ${HtmxFields.accountRow("Input VAT account", s"$formId-input", "inputVatAccount", accounts, v.inputVatAccount)}
-       |  ${HtmxFields.accountRow("Output VAT account", s"$formId-output", "outputVatAccount", accounts, v.outputVatAccount)}
+       |  ${HtmxFields.accountRow(I18n.t("input.vat.account"),  s"$formId-input",  "inputVatAccount",  accounts, v.inputVatAccount)}
+       |  ${HtmxFields.accountRow(I18n.t("output.vat.account"), s"$formId-output", "outputVatAccount", accounts, v.outputVatAccount)}
        |
        |  <span></span>
        |  <span></span>
