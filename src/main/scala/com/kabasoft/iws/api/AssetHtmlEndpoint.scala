@@ -33,28 +33,48 @@ object AssetHtmlEndpoint:
     )
 
   // ── List View ──────────────────────────────────────────────────────────
+  private val filterKeys: List[String] = List("id", "name", "description", 
+  "account", "oaccount", "currency", "scrapValue", "amount","rate", "lifeSpan", "depMethod", "frequency")
+
   private def orderingFor(key: String): Option[Ordering[Asset]] =
     key match
       case "id"          => Some(Ordering.by(_.id))
       case "name"        => Some(Ordering.by(_.name))
       case "description" => Some(Ordering.by(_.description))
+      case "account"      => Some(Ordering.by(_.account))
+      case "oaccount"          => Some(Ordering.by(_.oaccount))
+      case "currency"        => Some(Ordering.by(_.currency))
+      case "scrapValue" => Some(Ordering.by(_.scrapValue))
       case "amount"      => Some(Ordering.by(_.amount))
+      case "rate"          => Some(Ordering.by(_.rate))
+      case "lifeSpan"        => Some(Ordering.by(_.lifeSpan))
+      case "depMethod" => Some(Ordering.by(_.depMethod))
+      case "frequency"      => Some(Ordering.by(_.frequency))
       case _             => None
-
-  private def searchText(a: Asset, q: String): Boolean =
-    a.id.contains(q) || a.name.toLowerCase.contains(q.toLowerCase)
 
   private def matches(a: Asset, key: String, value: String): Boolean =
     if value.isEmpty then true
     else
       val v = value.trim.toLowerCase
       key match
-        case "id"          => a.id.contains(v)
+        case "id"          => a.id.toLowerCase.contains(v)
         case "name"        => a.name.toLowerCase.contains(v)
         case "description" => a.description.toLowerCase.contains(v)
+        case "account"      => a.account.toLowerCase.contains(v)
+        case "oaccount"         => a.oaccount.toLowerCase.contains(v)
+        case "currency"       => a.currency.toLowerCase.contains(v)
+        case "scrapValue"    => a.scrapValue.toString.contains(v)
+        case "amount"       => a.amount.toString.contains(v)
+        case "rate"          => a.rate.toString.contains(v)
+        case "lifeSpan"        => a.lifeSpan.toString.contains(v)
+        case "depMethod" => a.depMethod.toString.contains(v)
+        case "frequency"      => a.frequency.toString.contains(v)
         case _             => true
 
+  private def searchText(a: Asset, q: String): Boolean =
+    a.id.contains(q) || a.name.toLowerCase.contains(q.toLowerCase)
 
+  
   private val listGet: Route[AssetRepository, Response] =
     Method.GET / "html" / "asset-list" / string("company") ->
       handler { (company: String, req: Request) =>
@@ -63,8 +83,6 @@ object AssetHtmlEndpoint:
         val query   = req.queryParam("q").getOrElse("")
         val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
         val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
-
-        val filterKeys = List("id", "name", "description")
         val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
 
         AssetRepository.all((ModelId.ASSET.modelid, company))

@@ -7,6 +7,8 @@ import zio.http._
 
 object AccountHtmlEndpoint:
   private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+
+  private val filterKeys = List("id", "name", "description", "currency", "isDebit", "balancesheet")
   private def blank(company: String): Account =
     Account(
       id           = "",
@@ -37,6 +39,8 @@ object AccountHtmlEndpoint:
       case "name"        => Some(Ordering.by(_.name))
       case "description" => Some(Ordering.by(_.description))
       case "currency"    => Some(Ordering.by(_.currency))
+      case "isDebit" => Some(Ordering.by(_.isDebit))
+      case "balancesheet"    => Some(Ordering.by(_.balancesheet))
       case _             => None
 
   private def searchText(a: Account, q: String): Boolean =
@@ -51,6 +55,8 @@ object AccountHtmlEndpoint:
         case "name"        => a.name.toLowerCase.contains(v)
         case "description" => a.description.toLowerCase.contains(v)
         case "currency"    => a.currency.toLowerCase.contains(v)
+        case "isDebit" => a.isDebit.toString.contains(v)
+        case "balancesheet"    => a.balancesheet.toString.contains(v)
         case _             => true
 
   // ── Routes ─────────────────────────────────────────────────────────────
@@ -68,7 +74,7 @@ object AccountHtmlEndpoint:
           .filter(_.nonEmpty)
           .getOrElse(HtmxTable.Page.defaultSort)
 
-        val filterKeys = List("id", "name", "description", "currency")
+       
         val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
 
         AccountRepository.all((ModelId.ACCOUNT.modelid, company))

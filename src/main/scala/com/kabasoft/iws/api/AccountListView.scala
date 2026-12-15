@@ -4,11 +4,11 @@ import com.kabasoft.iws.domain.Account
 
 object AccountListView:
 
-  private val columns = List(
-    HtmxTable.Column("id",          I18n.t("id"),          Some("20px"), resizable = true),
-    HtmxTable.Column("name",        I18n.t("name"),        Some("50px"),          resizable = true),
-    HtmxTable.Column("description", I18n.t("description"), Some("200px"),          resizable = true),
-    HtmxTable.Column("currency",    I18n.t("currency"),    Some("80px"),  resizable = true)
+  private def columns = List(
+    HtmxTable.Column("id",          I18n.t("id"),          Some("20px"),  resizable = true, filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("name",        I18n.t("name"),        Some("50px"),  resizable = true, filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("description", I18n.t("description"), Some("200px"), resizable = true, filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("currency",    I18n.t("currency"),    Some("80px"),  resizable = true, filter = HtmxTable.FilterKind.Text)
   )
 
   def render(
@@ -24,10 +24,10 @@ object AccountListView:
       columns      = columns,
       p            = page,
       rowCells     = a => List(a.id, a.name, a.description, a.currency),
-      cellClasses  = _ => List("", "", "", "num-cell"),
+      cellClasses  = _ => List("", "", "", ""),
       detailUrl    = detailFn,
       query        = query,
-      filterValues = filterValues, 
+      filterValues = filterValues,
       rowMode      = rowMode,
       rowId        = (a: Account) => a.id,
       selectionKey = s"account:$company"

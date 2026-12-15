@@ -20,12 +20,14 @@ object MasterfileCombinedPage:
 
   // Map the URL prefix to the correct modelid
   private def modelIdFor(prefix: String): Int = prefix match
-    case "qty" | "units" => ModelId.QUANTITY_UNIT.modelid
+    case "units"         => ModelId.QUANTITY_UNIT.modelid
     case "bank"         => ModelId.BANK.modelid
     case "currency"     => ModelId.CURRENCY.modelid
     case "accountClass" => ModelId.ACCOUNT_CLASS.modelid
     case "accountGroup" => ModelId.ACCOUNT_GROUP.modelid
     case "cc"           => ModelId.COST_CEMTER.modelid
+    case "app"          => ModelId.APARTMENT.modelid
+    case "room"         => ModelId.ROOM.modelid
     case _              => -1
 
   private def buildBody(

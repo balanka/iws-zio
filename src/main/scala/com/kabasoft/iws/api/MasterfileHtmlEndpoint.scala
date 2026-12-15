@@ -7,9 +7,16 @@ import zio.http._
 
 object MasterfileHtmlEndpoint:
 
-  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+  private def langOf(req: Request): String =
+    req.cookie("locale").map(_.content).getOrElse("en")
+
   private def blank(modelid: Int, company: String): Masterfile =
     Masterfile(id = "", modelid = modelid, company = company)
+
+  // Single source of truth for filterable columns — must match the filter-enabled columns
+  // in MasterfileListView (id, name, description, parent, modelid)
+  private val filterKeys: List[String] =
+    List("id", "name", "description", "parent", "modelid")
 
   private def applyParams(existing: Masterfile, params: Map[String, String]): Masterfile =
     existing.copy(
@@ -25,20 +32,26 @@ object MasterfileHtmlEndpoint:
       case "name"        => Some(Ordering.by(_.name))
       case "description" => Some(Ordering.by(_.description))
       case "parent"      => Some(Ordering.by(_.parent))
+      case "modelid"     => Some(Ordering.by(_.modelid))
       case _             => None
 
   private def searchText(m: Masterfile, q: String): Boolean =
-    m.id.contains(q) || m.name.toLowerCase.contains(q.toLowerCase)
+    val ql = q.toLowerCase
+    m.id.toLowerCase.contains(ql) ||
+      m.name.toLowerCase.contains(ql) ||
+      m.description.toLowerCase.contains(ql) ||
+      m.parent.toLowerCase.contains(ql)
 
   private def matches(m: Masterfile, key: String, value: String): Boolean =
     if value.isEmpty then true
     else
       val v = value.trim.toLowerCase
       key match
-        case "id"          => m.id.contains(v)
+        case "id"          => m.id.toLowerCase.contains(v)
         case "name"        => m.name.toLowerCase.contains(v)
         case "description" => m.description.toLowerCase.contains(v)
         case "parent"      => m.parent.toLowerCase.contains(v)
+        case "modelid"     => m.modelid.toString.contains(v)
         case _             => true
 
   private val listGet: Route[MasterfileRepository, Response] =
@@ -47,9 +60,13 @@ object MasterfileHtmlEndpoint:
         val lang    = langOf(req)
         val page    = req.queryParam("page").flatMap(_.toIntOption).getOrElse(0)
         val query   = req.queryParam("q").getOrElse("")
-        val size    = req.queryParam("size").flatMap(_.toIntOption).filter(HtmxTable.pageSizes.contains).getOrElse(20)
-        val sort    = req.queryParam("sort").map(HtmxTable.Page.parseSort).filter(_.nonEmpty).getOrElse(HtmxTable.Page.defaultSort)
-        val filters = ListQuerySupport.filterValues(List("id", "name", "description", "parent"), req.queryParam)
+        val size    = req.queryParam("size").flatMap(_.toIntOption)
+          .filter(HtmxTable.pageSizes.contains).getOrElse(20)
+        val sort    = req.queryParam("sort")
+          .map(HtmxTable.Page.parseSort)
+          .filter(_.nonEmpty)
+          .getOrElse(HtmxTable.Page.defaultSort)
+        val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
 
         MasterfileRepository.all((modelid, company))
           .map { all =>

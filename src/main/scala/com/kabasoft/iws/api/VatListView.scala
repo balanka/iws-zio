@@ -4,12 +4,11 @@ import com.kabasoft.iws.domain.Vat
 
 object VatListView:
 
-  // Changed 'val' -> 'def' so headers re-translate per request
   private def columns = List(
-    HtmxTable.Column("id",          I18n.t("id"),          Some("100px"), resizable = true),
-    HtmxTable.Column("name",        I18n.t("name"),        None,          resizable = true),
-    HtmxTable.Column("description", I18n.t("description"), None,          resizable = true),
-    HtmxTable.Column("percent",     I18n.t("percent"),     Some("90px"),  resizable = true)
+    HtmxTable.Column("id",          I18n.t("id"),          Some("100px"), resizable = true, filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("name",        I18n.t("name"),        None,          resizable = true, filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("description", I18n.t("description"), None,          resizable = true, filter = HtmxTable.FilterKind.Text),
+    HtmxTable.Column("percent",     I18n.t("percent"),     Some("90px"),  resizable = true, filter = HtmxTable.FilterKind.Number)
   )
 
   def render(

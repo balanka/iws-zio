@@ -47,21 +47,25 @@ object ContactHtmlEndpoint:
   private def searchText(c: Contact, q: String): Boolean =
     c.id.contains(q) || c.name.toLowerCase.contains(q.toLowerCase) || c.city.toLowerCase.contains(q.toLowerCase)
 
+  private val filterKeys: List[String] =
+    List("id", "name", "street", "zip", "city", "state", "country", "phone", "email", "description")
+
   private def matches(c: Contact, key: String, value: String): Boolean =
     if value.isEmpty then true
     else
       val v = value.trim.toLowerCase
       key match
-        case "id"      => c.id.contains(v)
-        case "name"    => c.name.toLowerCase.contains(v)
-        case "zip"     => c.zip.toLowerCase.contains(v)
-        case "street"  => c.street.toLowerCase.contains(v)
-        case "city"    => c.city.toLowerCase.contains(v)
+        case "id" => c.id.toLowerCase.contains(v)
+        case "name" => c.name.toLowerCase.contains(v)
+        case "zip" => c.zip.toLowerCase.contains(v)
+        case "street" => c.street.toLowerCase.contains(v)
+        case "city" => c.city.toLowerCase.contains(v)
         case "country" => c.country.toLowerCase.contains(v)
-        case "state"   => c.state.toLowerCase.contains(v)
-        case "phone"   => c.phone.toLowerCase.contains(v)
-        case "email"   => c.email.toLowerCase.contains(v)
-        case _         => true
+        case "state" => c.state.toLowerCase.contains(v)
+        case "phone" => c.phone.toLowerCase.contains(v)
+        case "email" => c.email.toLowerCase.contains(v)
+        case "description" => c.description.toLowerCase.contains(v)
+        case _ => true
 
   private val listGet: Route[PartnerRepository, Response] =
     Method.GET / "html" / "contact-list" / string("company") ->

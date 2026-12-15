@@ -97,31 +97,50 @@ object BusinessPartnerHtmlEndpoint:
     }
 
   // ── List Sorting/Filtering Helpers ──────────────────────────────────────
-  private def orderingFor(key: String): Option[Ordering[BusinessPartner]] =
-    key match
-      case "id"    => Some(Ordering.by(_.id))
-      case "name"  => Some(Ordering.by(_.name))
-      case "city"  => Some(Ordering.by(_.city))
-      case "phone" => Some(Ordering.by(_.phone))
-      case "email" => Some(Ordering.by(_.email))
-      case _       => None
+
 
   private def searchText(p: BusinessPartner, q: String): Boolean =
     p.id.contains(q) ||
       p.name.toLowerCase.contains(q.toLowerCase) ||
       p.city.toLowerCase.contains(q.toLowerCase)
 
+  private val filterKeys: List[String] =
+      List("id", "name", "street", "zip", "city", "state", "country", "phone", "email", "account", "oaccount", "vat")
+
+  private def orderingFor(key: String): Option[Ordering[BusinessPartner]] =
+    key match
+      case "id"       => Some(Ordering.by(_.id))
+      case "name"     => Some(Ordering.by(_.name))
+      case "street"   => Some(Ordering.by(_.street))
+      case "zip"      => Some(Ordering.by(_.zip))
+      case "city"     => Some(Ordering.by(_.city))
+      case "state"     => Some(Ordering.by(_.state))
+      case "country"     => Some(Ordering.by(_.country))
+      case "phone"    => Some(Ordering.by(_.phone))
+      case "email"    => Some(Ordering.by(_.email))
+      case "account"  => Some(Ordering.by(_.account))
+      case "oaccount" => Some(Ordering.by(_.oaccount))
+      case "vat"      => Some(Ordering.by(_.vatCode))
+      case _          => None
+
   private def matches(p: BusinessPartner, key: String, value: String): Boolean =
     if value.isEmpty then true
     else
       val v = value.trim.toLowerCase
       key match
-        case "id"    => p.id.contains(v)
-        case "name"  => p.name.toLowerCase.contains(v)
-        case "city"  => p.city.toLowerCase.contains(v)
-        case "phone" => p.phone.toLowerCase.contains(v)
-        case "email" => p.email.toLowerCase.contains(v)
-        case _       => true
+        case "id"       => p.id.toLowerCase.contains(v)
+        case "name"     => p.name.toLowerCase.contains(v)
+        case "street"   => p.street.toLowerCase.contains(v)
+        case "zip"      => p.zip.toLowerCase.contains(v)
+        case "city"     => p.city.toLowerCase.contains(v)
+        case "state"     => p.state.toLowerCase.contains(v)
+        case "country"     => p.country.toLowerCase.contains(v)
+        case "phone"    => p.phone.toLowerCase.contains(v)
+        case "email"    => p.email.toLowerCase.contains(v)
+        case "account"  => p.account.toLowerCase.contains(v)
+        case "oaccount" => p.oaccount.toLowerCase.contains(v)
+        case "vat"      => p.vatCode.toLowerCase.contains(v)
+        case _          => true
 
   // ── List handler ────────────────────────────────────────────────────────
   private def handleList(kind: PartnerKind, company: String, req: Request)
@@ -135,8 +154,7 @@ object BusinessPartnerHtmlEndpoint:
       .map(HtmxTable.Page.parseSort)
       .filter(_.nonEmpty)
       .getOrElse(HtmxTable.Page.defaultSort)
-
-    val filterKeys = List("id", "name", "city", "phone", "email")
+    
     val filters = ListQuerySupport.filterValues(filterKeys, req.queryParam)
 
     PartnerKind
