@@ -52,7 +52,11 @@ object HtmxTable:
   val pageSizes: List[Int] = List(10, 20, 40, 80, 120)
 
   private val carryAll: String =
-    "closest .htmx-daisy-table-wrapper, [name='modelid'], [name='company']"
+    "closest .htmx-daisy-table-wrapper, " +
+      "[name='modelid'], [name='company'], [name='qaccount'], [name='qfromPeriod'], [name='qtoPeriod']"
+
+//  private val carryAll: String =
+//    "closest .htmx-daisy-table-wrapper, [name='modelid'], [name='company']"
 
   private val carryExceptSize: String = carryAll
 

@@ -18,6 +18,8 @@ object MasterfileCombinedPage:
         if t == key then prefix.capitalize else t
       }
 
+  private val masterfilePrefixes: Set[String] =
+    Set( "units", "bank", "currency", "accountclass", "accountgroup", "cc")
   // Map the URL prefix to the correct modelid
   private def modelIdFor(prefix: String): Int = prefix match
     case "units"         => ModelId.QUANTITY_UNIT.modelid
@@ -76,23 +78,31 @@ object MasterfileCombinedPage:
   private val pageGet: Route[MasterfileRepository, Response] =
     Method.GET / string("prefixCombinedHtmx") / string("company") ->
       handler { (prefixCombinedHtmx: String, company: String, req: Request) =>
-        val prefix  = prefixCombinedHtmx.stripSuffix("-combined-htmx")
-        val modelid = modelIdFor(prefix)
-        val lang = langOf(req)
-        val title = titleFor(prefix, lang)
-        println(s"[PAGE] raw=$prefixCombinedHtmx prefix=$prefix modelid=$modelid company=$company lang=$lang")
-        render(modelid, company, title, lang)
+        val prefix = prefixCombinedHtmx.stripSuffix("-combined-htmx").toLowerCase
+        if !masterfilePrefixes.contains(prefix) then
+          ZIO.succeed(Response.status(Status.NotFound))
+        else
+          val modelid = modelIdFor(prefix)
+          val lang = langOf(req)
+          val title = I18n.withLocale(lang) {
+            I18n.t(prefix)
+          }
+          render(modelid, company, title, lang)
       }
 
   private val fragmentGet: Route[MasterfileRepository, Response] =
     Method.GET / "html" / string("prefixCombined") / string("company") ->
       handler { (prefixCombined: String, company: String, req: Request) =>
-        val prefix  = prefixCombined.stripSuffix("-combined")
-        val modelid = modelIdFor(prefix)
-        val lang = langOf(req)
-        val title = titleFor(prefix, lang)
-        println(s"[FRAG] raw=$prefixCombined prefix=$prefix modelid=$modelid company=$company lang=$lang")
-        renderFragment(modelid, company, title, lang)
+        val prefix = prefixCombined.stripSuffix("-combined").toLowerCase
+        if !masterfilePrefixes.contains(prefix) then
+          ZIO.succeed(Response.status(Status.NotFound))
+        else
+          val modelid = modelIdFor(prefix)
+          val lang = langOf(req)
+          val title = I18n.withLocale(lang) {
+            I18n.t(prefix)
+          }
+          renderFragment(modelid, company, title, lang)
       }
 
   val routes: Routes[MasterfileRepository, Response] = Routes(pageGet, fragmentGet)

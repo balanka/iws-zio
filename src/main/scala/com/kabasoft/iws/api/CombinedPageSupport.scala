@@ -13,31 +13,33 @@ object CombinedPageSupport:
   /**
    * Build the body HTML for a combined page.
    * `renderForm(lang, company, data, initialModelid)` renders the form.
+   *
+   * The returned HTML is prefixed with `<style>${HtmxCss.grid}</style>` so the
+   * combined page carries the current fragment CSS (Tom Select, density, etc.) —
+   * same as `Html.getX` does for the pages that don't go through this support.
    */
   def buildBody(
-                 prefix:             String,
-                 parentModelId:      Int,
-                 company:            String,
-                 data:               FormLists.FormData,
-                 title:              String,
-                 formId:             String,
-                 newFormUrl:         String,
-                 newFormInclude:     String,
-                 listPlaceholderId:  String,
-                 listPlaceholderText:String,
-                 showEdit:           Boolean,
-                 lang:               String,
-                 renderForm:         (String, String, FormLists.FormData, Int) => String
+                 prefix: String,
+                 parentModelId: Int,
+                 company: String,
+                 data: FormLists.FormData,
+                 title: String,
+                 formId: String,
+                 newFormUrl: String,
+                 newFormInclude: String,
+                 listPlaceholderId: String,
+                 listPlaceholderText: String,
+                 showEdit: Boolean,
+                 lang: String,
+                 renderForm: (String, String, FormLists.FormData, Int) => String
                ): String =
 
-    // Wrap the synchronous HTML generation in withLocale to prevent ZIO thread-shift loss
     I18n.withLocale(lang) {
       val initialModelid =
         data.fmodules.headOption.map(_.id).getOrElse(parentModelId)
 
       val formHtml = renderForm(lang, company, data, initialModelid)
 
-      // Translate the placeholder text (assuming the caller passes a translation key)
       val translatedPlaceholder = I18n.t(listPlaceholderText)
 
       val listHtml =
@@ -50,12 +52,15 @@ object CombinedPageSupport:
         prefix, parentModelId, company,
         newFormUrl = newFormUrl, newFormInclude = newFormInclude, showEdit = showEdit)
 
-      HtmxCombinedLayout.render(
-        prefix      = prefix,
-        title       = s"$company/$title",
+      // ── inject the current fragment CSS ─────────────────────────────
+      val body = HtmxCombinedLayout.render(
+        prefix = prefix,
+        title = s"$company/$title",
         toolbarHtml = toolbarHtml,
-        formHtml    = formHtml,
-        listHtml    = listHtml)
+        formHtml = formHtml,
+        listHtml = listHtml)
+
+      s"""<style>${HtmxCss.grid}</style>$body"""
     }
 
   /**

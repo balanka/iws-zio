@@ -9,9 +9,11 @@ object Html:
       .replace("\"", "&quot;")
       .replace("'", "&#39;")
 
-  def getX(prefix: String, modelid: Int, company: String, formHtml: String, listHtml: String): String =
+  def getX(prefix: String, modelid: Int, company: String, formHtml: String, listHtml: String,
+           maxWidth: String = "max-w-5xl"): String =
     s"""
-       |<div class="container mx-auto max-w-5xl">
+       |<style>${HtmxCss.grid}</style>
+       |<div class="container mx-auto $maxWidth">
        |  <div class="htmx-page-wrapper">
        |
        |    ${HtmxToolbar.render(prefix, modelid, company)}

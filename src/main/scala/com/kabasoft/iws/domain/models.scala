@@ -156,6 +156,7 @@ enum ModelId(val modelid: Int):
   case TRANSACTION extends ModelId(1301)
   case LOGIN extends ModelId ( 11111)
 
+
 //enum TransactionModelId (val modelid:Int) :
 //  case  RQF extends TransactionModelId(100)
 //  case REQUISITION extends TransactionModelId(101)

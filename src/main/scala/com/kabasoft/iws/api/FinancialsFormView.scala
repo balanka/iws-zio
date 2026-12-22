@@ -19,22 +19,17 @@ object FinancialsFormView:
         optionData = accountOptionData,
         resizable  = true),
       HtmxSubGrid.Column("accountName",  I18n.t("account.name"), "w-40",
-        kind     = HtmxSubGrid.CellKind.Text,
-        readonly = true,
-        hidden   = true),
+        kind     = HtmxSubGrid.CellKind.Text, hidden   = true),
       HtmxSubGrid.Column("side",         I18n.t("side"),     "w-40",
         kind    = HtmxSubGrid.CellKind.Select,
-        options = List("false" -> "Debit", "true" -> "Credit"),
-        hidden  = true),
+        options = List("false" -> "Debit", "true" -> "Credit"), hidden  = true),
       HtmxSubGrid.Column("oaccount",     I18n.t("oaccount"), "w-40",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = accountOptions,
         optionData = accountOptionData,
         resizable  = true),
       HtmxSubGrid.Column("oaccountName", I18n.t("oaccount.name"), "w-40",
-        kind     = HtmxSubGrid.CellKind.Text,
-        readonly = true,
-        hidden   = true),
+        kind     = HtmxSubGrid.CellKind.Text, hidden   = true),
       HtmxSubGrid.Column("amount",       I18n.t("amount"),   "num w-24",
         kind      = HtmxSubGrid.CellKind.Money,
         resizable = true),
@@ -82,8 +77,8 @@ object FinancialsFormView:
     val isCreate = mode == "create"
     val formId   = "financials-form"
     val formClass =
-      if  t.posted then "htmx-form partner-form form-readonly"
-      else "htmx-form partner-form"
+      if  t.posted then "htmx-form financials-form form-readonly"
+      else "htmx-form financials-form"
 
     val currencyCode =
       t.lines.headOption.map(_.currency).filter(_.nonEmpty).getOrElse("EUR")
@@ -129,18 +124,23 @@ object FinancialsFormView:
         s"""<span></span>
            |<span></span>""".stripMargin
       else
-        comboRow(
-          label      = I18n.t("copy.from"),
-          id         = s"$formId-copyFrom",
-          name       = "copyFrom",
-          options    = copyFromOptions,
-          value      = "",
-          hxGet      = "/html/financials/copy-from",
-          hxTarget   = s"#$formId",
-          hxInclude  = s"#$formId [name='record_modelid'], #$formId [name='company']",
-          hxTrigger  = "change",
+        HtmxFields.comboBoxRow(
+          labelKey  = "copy.from",
+          id        = s"$formId-copyFrom",
+          name      = "copyFrom",
+          options   = copyFromOptions,
+          value     = t.modelid.toString,
+          hxGet     = "/html/financials/copy-from",
+          hxTarget  = "#$formId",
+          hxInclude = s"#$formId [name='record_modelid'], #$formId [name='company']",
+          hxTrigger = "change",
           hxSwap     = "outerHTML",
-          extraClass = "copy-from-select"
+          width     = "260px",
+          height      = "16px",
+          fontSize  = "11px",
+          dropdownZ = "9000",
+          disabled   = t.posted,
+          extraClass = "daisy-select compact-select filter-select",
         )
 
     val linesBlock =
@@ -151,6 +151,15 @@ object FinancialsFormView:
          |""".stripMargin
 
     // ── Header section ─────────────────────────────────────────────────
+    val fmoduleOptions: List[(String, String)] = fmodules.map(f => f.id.toString -> s"${f.id} ${f.name}")
+    val storeOptions = HtmxFields.withCurrentOption(stores.map(s => s.id -> s"${s.id} ${s.name}"), t.costcenter)
+    val accountOptions = HtmxFields.withCurrentOption(accounts.map(a => a.id -> s"${a.id} ${a.name}"), t.account)
+    val contactOptions = HtmxFields.withCurrentOption(contacts.map(c => c.id -> s"${c.id} ${c.name}"), t.contact)
+
+   //<input id="$formId-td" name="transdate" type="date" class="daisy-input"
+   // style="box-sizing: border-box; text-align: right;"
+   // value="${fmtDate(t.transdate)}" />
+
     val headerSection = HtmxCollapsible.section(
       title   = title,
       titleId = "financials-title",     // ← new: stable id for JS updates
@@ -158,62 +167,78 @@ object FinancialsFormView:
       open    = true,
       content =
         s"""
-           |${HtmxFields.numberRowA(I18n.t("id"),  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
-           |${comboRow(
-          label      = I18n.t("financials"),
-          id         = s"$formId-fmodule",
-          name       = "modelid",
-          options    = fmodules.map(f => f.id.toString -> s"${f.id} ${f.name}"),
-          value      = t.modelid.toString,
-          hxGet      = "/html/financials-list",
-          hxTarget   = "#financials-list-placeholder",
-          hxInclude  = s"#$formId [name='company']",
-          hxTrigger  = "change",
-          extraClass = "filter-select"
-        )}
-           |${HtmxFields.numberRowA(I18n.t("oid"),  s"$formId-id",  "oid", t.id.toString, width ="30%", readonly = !isCreate)}
+           |${HtmxFields.numberRowA(I18n.t("id"), s"$formId-id", "id_display", t.id.toString, width = "30%", readonly = !isCreate)}
+           |${HtmxFields.comboBoxRow(
+                 labelKey  = "financials",
+                 id        = s"$formId-fmodule",
+                 name      = "modelid",
+                 options   = fmoduleOptions,
+                 value     = t.modelid.toString,
+                 hxGet     = "/html/financials-list",
+                 hxTarget  = "#financials-list-placeholder",
+                 hxInclude = s"#$formId [name='company']",
+                 hxTrigger = "change",
+                 //extraClass= "filter-select",
+                 width     = "260px",
+                 height      = "16px",
+                 fontSize  = "11px",
+                  dropdownZ = "9000",
+                  disabled   = t.posted,
+                 extraClass = "daisy-select compact-select filter-select",
+               )}
+           |${HtmxFields.numberRowA(I18n.t("oid"),  s"$formId-id",  "oid", t.id.toString, width ="30%", readonly =t.posted)}
            |$copyFromCell
-
-           |
-           |${comboRow(
-          label   = I18n.t("costcenter"),
-          id      = s"$formId-cc",
-          name    = "costcenter",
-          options = stores.map(s => s.id -> s"${s.id} ${s.name}"),
-          value   = t.costcenter
-        )}
+           |${HtmxFields.comboBoxRow(
+             labelKey = "costcenter",
+             id = s"$formId-cc",
+             name = "costcenter",
+             options = storeOptions,
+             value = t.costcenter,
+             width     = "260px",
+             height    = "16px",
+             fontSize  = "11px",
+             dropdownZ = "9000",
+             disabled   = t.posted,
+              )}
 
            |${HtmxFields.numberRowA(I18n.t("period"),  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
-           |${comboRow(
-          label   = I18n.t("account"),
-          id      = s"$formId-account",
-          name    = "account",
-          options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
-          value   = t.account
-        )}
+           |${HtmxFields.comboBoxRow(
+             labelKey = "account",
+             id = s"$formId-account",
+             name = "account",
+             options = accountOptions,
+             value = t.account,
+             width     = "260px",
+             height    = "16px",
+             fontSize  = "11px",
+             dropdownZ = "9000",
+             disabled   = t.posted
+              )}
            | <label class="label" for="$formId-td">${I18n.t("transdate")}</label>
            | <input id="$formId-td" name="transdate" type="date" class="daisy-input"
-           | style="max-width: 240px; width: 100%; box-sizing: border-box;"
+           | style="max-width: 240px; width: 30%; box-sizing: border-box;"
            |  value="${fmtDate(t.transdate)}" />
            |  
-           |
-           |${comboRow(
-          label   = I18n.t("contact"),
-          id      = s"$formId-contact",
-          name    = "contact",
-          options = contacts.map(c => c.id -> s"${c.id} ${c.name}"),
-          value   = t.contact
-        )}
+           |${HtmxFields.comboBoxRow(
+             labelKey = "contact",
+             id = s"$formId-contact",
+             name = "contact",
+             options = contactOptions,
+             value = t.contact,
+             width     = "260px",
+             height    = "16px",
+             fontSize  = "11px",
+             dropdownZ = "9000",
+             disabled   = t.posted
+              )}
            |${HtmxFields.checkboxRow(I18n.t("posted"), s"$formId-posted", "posted", t.posted)}
            |
            |<label class="label print-foot-daisy-label" for="$formId-text">${I18n.t("text")}</label>
-           |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
-           | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.text)}</textarea>
+
            |
            |""".stripMargin)
-          //$linesBlock
-
-
+    //<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
+    // style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.text)}</textarea>
     val footTextPrintBlock =
       s"""
          |<div class="print-foot-grid">
@@ -236,7 +261,9 @@ object FinancialsFormView:
        |      hx-put="/html/financials"
        |      hx-target="#$formId" hx-swap="outerHTML"
        |      hx-on:change="$titleUpdate"
-       |      hx-on::after-request="if(event.detail.requestConfig.verb === 'put' && event.detail.successful){ var c=document.getElementById('$formId-fmodule'); if(c) htmx.trigger(c,'change'); }">
+       |      hx-on::after-request="if(event.detail.requestConfig.verb === 'put' && event.detail.successful){
+       |       var c=document.getElementById('$formId-fmodule'); if(c) htmx.trigger(c,'change');
+       |       }">
        |
        |  ${HtmxFields.hiddenField("id", t.id.toString)}
        |  ${HtmxFields.hiddenField("company", t.company)}

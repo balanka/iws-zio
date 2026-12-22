@@ -8,7 +8,7 @@ import java.time.{Instant, LocalDate}
 object FinancialsCombinedPage:
 
   type Repos = FormLists.BaseEnv & FormLists.Cache
-  private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
+  //private def langOf(req: Request): String = req.cookie("locale").map(_.content).getOrElse("en")
   private def blank(company: String, modelid: Int): FinancialsTransaction =
     val ld = LocalDate.now()
     FinancialsTransaction(
@@ -17,6 +17,7 @@ object FinancialsCombinedPage:
       period = ld.getYear * 100 + ld.getMonthValue,
       posted = false, modelid = modelid,
       company = company, text = "", footText = "", lines = Nil)
+  
 
   private def renderForm(lang: String, company: String, data: FormLists.FormData, initialModelid: Int): String =
     I18n.withLocale(lang) {

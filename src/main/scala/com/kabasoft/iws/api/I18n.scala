@@ -119,6 +119,9 @@ object I18n:
       "accountClass" -> "Account class",
       "accountGroup" -> "Account group",
       "cc"           -> "Cost center",
+
+      "journal.all.accounts" -> "All accounts",
+      "select"               -> "Select…",
     ),
     "de" -> Map(
       "id" -> "Nr",
@@ -237,6 +240,10 @@ object I18n:
       "accountGroup" -> "Kontengruppe",
       "cc"           -> "Kostenstelle",
 
+      "journal.all.accounts" -> "Alle Konten",
+      "select"               -> "Auswählen…",
+
+
     ),
     "fr" -> Map(
       "id" -> "Nº",
@@ -354,6 +361,9 @@ object I18n:
       "accountClass" -> "Classe",
       "accountGroup" -> "Groupe",
       "cc"           -> "Centre de coût",
+
+      "journal.all.accounts" -> "Tous les comptes",
+      "select"               -> "Sélectionner…",
     )
   )
 

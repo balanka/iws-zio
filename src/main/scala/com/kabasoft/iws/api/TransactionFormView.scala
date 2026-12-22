@@ -31,7 +31,7 @@ object TransactionFormView:
       vats.map(v => v.id -> Map("rate" -> v.percent.toString)).toMap
 
     List(
-      HtmxSubGrid.Column("id",          I18n.t("id"),       "w-16", printHidden = true),
+      HtmxSubGrid.Column("id",          I18n.t("id"),       "w-16", printHidden = true, hidden = true),
       HtmxSubGrid.Column("article",     I18n.t("article"),  "w-40",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = articleOptions,
@@ -44,19 +44,19 @@ object TransactionFormView:
       HtmxSubGrid.Column("quantity",    I18n.t("quantity"),      "num w-16",
         kind      = HtmxSubGrid.CellKind.Number,
         resizable = true),
-      HtmxSubGrid.Column("unit",        I18n.t("unit"),     "w-16",
+      HtmxSubGrid.Column("unit",        I18n.t("unit"),     "w-8",
         kind      = HtmxSubGrid.CellKind.Text,
         readonly  = true,
         resizable = true),
-      HtmxSubGrid.Column("price",       I18n.t("price"),    "num w-24",
+      HtmxSubGrid.Column("price",       I18n.t("price"),    "num w-22",
         kind      = HtmxSubGrid.CellKind.Money,
         resizable = true),
-      HtmxSubGrid.Column("amount",      I18n.t("amount"),   "num w-24",
+      HtmxSubGrid.Column("amount",      I18n.t("amount"),   "num w-22",
         kind      = HtmxSubGrid.CellKind.Computed,
         expr      = "quantity * price",
         readonly  = true,
         resizable = true),
-      HtmxSubGrid.Column("vatCode",     I18n.t("vat"),      "w-24",
+      HtmxSubGrid.Column("vatCode",     I18n.t("vat"),      "w-20",
         kind       = HtmxSubGrid.CellKind.Select,
         options    = vats.map(v => v.id -> s"${v.id} ${v.name}"),
         optionData = vatOptionData,
@@ -66,7 +66,7 @@ object TransactionFormView:
         expr      = "quantity * price * vatRate",
         readonly  = true,
         resizable = true),
-      HtmxSubGrid.Column("duedate",      I18n.t("duedate"), "w-32",
+      HtmxSubGrid.Column("duedate",      I18n.t("duedate"), "w-22",
         kind      = HtmxSubGrid.CellKind.Date,
         resizable = true, printHidden = true),
       HtmxSubGrid.Column("text",        I18n.t("text"),     "",
@@ -145,10 +145,11 @@ object TransactionFormView:
       HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // unit
       HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // price
       HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // amount
-      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // vatCode
-      HtmxSubGrid.FooterCell(1, vatSumCell, "num subgrid-sum-cell"), // vat
-      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"), // duedate
-      HtmxSubGrid.FooterCell(1, totalCell, "num subgrid-sum-cell") // text
+     // HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"), // vatCode
+      HtmxSubGrid.FooterCell(2, vatSumCell, "num subgrid-sum-cell"), // vat
+      HtmxSubGrid.FooterCell(2, totalCell, "num subgrid-sum-cell"),
+     // HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell print-hide"), // duedate
+      //HtmxSubGrid.FooterCell(1, totalCell, "num subgrid-sum-cell") // text
     )
 
     val lineGrid = HtmxSubGrid.render(
@@ -177,18 +178,23 @@ object TransactionFormView:
         s"""<span></span>
            |<span></span>""".stripMargin
       else
-        comboRow(
-          label      = I18n.t("copy.from"),
-          id         = s"$formId-copyFrom",
-          name       = "copyFrom",
-          options    = copyFromOptions,
-          value      = "",
-          hxGet      = "/html/transaction/copy-from",
-          hxTarget   = s"#$formId",
-          hxInclude  = s"#$formId [name='record_modelid'], #$formId [name='company']",
-          hxTrigger  = "change",
+        HtmxFields.comboBoxRow(
+          labelKey  = "copy.from",
+          id        = s"$formId-copyFrom",
+          name      = "copyFrom",
+          options   = copyFromOptions,
+          value     = t.modelid.toString,
+          hxGet     = "/html/transaction/copy-from",
+          hxTarget  = "#$formId",
+          hxInclude = s"#$formId [name='record_modelid'], #$formId [name='company']",
+          hxTrigger = "change",
           hxSwap     = "outerHTML",
-          extraClass = "copy-from-select"
+          width     = "280px",
+          height      = "16px",
+          fontSize  = "11px",
+          dropdownZ = "9000",
+          disabled   = t.posted,
+          extraClass = "daisy-select compact-select filter-select",
         )
 
     // ── Initial title: company/fmodule.name ───────────────────────────
@@ -198,6 +204,10 @@ object TransactionFormView:
         case None    => title
 
     // ── Header section ─────────────────────────────────────────────────
+    val fmoduleOptions: List[(String, String)] = fmodules.map(f => f.id.toString -> s"${f.id} ${f.name}")
+    val storeOptions = HtmxFields.withCurrentOption(stores.map(s => s.id -> s"${s.id} ${s.name}"), t.store)
+    val accountOptions = HtmxFields.withCurrentOption(accounts.map(a => a.id -> s"${a.id} ${a.name}"), t.account)
+    val contactOptions = HtmxFields.withCurrentOption(contacts.map(c => c.id -> s"${c.id} ${c.name}"), t.contact)
     val headerSection = HtmxCollapsible.section(
       title   = initialTitle,
       titleId = "transaction-title",
@@ -206,50 +216,70 @@ object TransactionFormView:
       content =
         s"""
            |${HtmxFields.numberRowA(I18n.t("id"),  s"$formId-id",  "id_display", t.id.toString, width ="30%", readonly = !isCreate)}
-           |${comboRow(
-          label      = I18n.t("transaction"),
-          id         = s"$formId-fmodule",
-          name       = "modelid",
-          options    = fmodules.map(f => f.id.toString -> s"${f.id} ${f.name}"),
-          value      = t.modelid.toString,
-          hxGet      = "/html/transaction-list",
-          hxTarget   = "#transaction-list-placeholder",
-          hxInclude  = s"#$formId [name='company']",
-          hxTrigger  = "change",
-          extraClass = "filter-select"
-        )}
-           |
+           |${HtmxFields.comboBoxRow(
+             labelKey = "transaction",
+             id = s"$formId-fmodule",
+             name = "modelid",
+             options = fmoduleOptions,
+             value = t.modelid.toString,
+             hxGet = "/html/transaction-list",
+             hxTarget = "#transaction-list-placeholder",
+             hxInclude = s"#$formId [name='company']",
+             hxTrigger = "change",
+             width = "280px",
+             height = "16px",
+             fontSize = "11px",
+             dropdownZ = "9000",
+             disabled   = t.posted,
+             extraClass = "daisy-select compact-select filter-select"
+              )}
            |${HtmxFields.numberRowA(I18n.t("oid"),  s"$formId-oid",  I18n.t("oid"), t.oid.toString, width ="30%", readonly = !isCreate)}
            |$copyFromCell
-
-           |${comboRow(
-          label   = I18n.t("store"),
-          id      = s"$formId-store",
-          name    = "store",
-          options = stores.map(s => s.id -> s"${s.id} ${s.name}"),
-          value   = t.store
-        )}
+           |${HtmxFields.comboBoxRow(
+             labelKey = "store",
+             id = s"$formId-store",
+             name = "store",
+             options = storeOptions,
+             value = t.store,
+             width = "280px",
+             height = "16px",
+             fontSize = "11px",
+             dropdownZ = "9000",
+             disabled   = t.posted
+              )}
            |${HtmxFields.numberRowA(I18n.t("period"),  s"$formId-id",  "Period", t.period.toString,  width ="20%", readonly= !isCreate)}
+           |${HtmxFields.comboBoxRow(
+             labelKey = "account",
+             id = s"$formId-account",
+             name = "account",
+             options = accountOptions,
+             value = t.account,
+             width = "280px",
+             height = "16px",
+             fontSize = "11px",
+             dropdownZ = "9000",
+             disabled   = t.posted
+              )}
            |
-           |${comboRow(
-          label   = I18n.t("account"),
-          id      = s"$formId-account",
-          name    = "account",
-          options = accounts.map(a => a.id -> s"${a.id} ${a.name}"),
-          value   = t.account
-        )}
            |<label class="label" for="$formId-td">${I18n.t("transdate")}</label>
-           |<input id="$formId-td" name="transdate" type="date" class="daisy-input"
-           | style="max-width: 240px; width: 100%; box-sizing: border-box;;  text-align: right;"
-           |  value="${fmtDate(t.transdate)}" />
+           |<span class="date-cell">
+           |  <input id="$formId-td" name="transdate" type="date" class="daisy-input"
+           |  style="box-sizing: border-box; width ="20%"; text-align: right;" value="${fmtDate(t.transdate)}" />
+           |</span>
            |
-           |${comboRow(
-          label   = I18n.t("contact"),
-          id      = s"$formId-contact",
-          name    = "contact",
-          options = contacts.map(c => c.id -> s"${c.id} ${c.name}"),
-          value   = t.contact
-        )}
+           |${HtmxFields.comboBoxRow(
+            labelKey = "contact",
+            id = s"$formId-contact",
+            name = "contact",
+            options = contactOptions,
+            value = t.contact,
+            width     = "280px",
+            height    = "16px",
+            fontSize  = "11px",
+            dropdownZ = "9000",
+            disabled   = t.posted
+          )}
+
            |${HtmxFields.checkboxRow(I18n.t("posted"), s"$formId-posted", I18n.t("posted"), t.posted)}
            |<label class="label print-foot-daisy-label" for="$formId-text">${I18n.t("text")}</label>
            |<textarea id="$formId-text" name="text" class="daisy-textarea span-value"
@@ -257,7 +287,7 @@ object TransactionFormView:
            |
            |<label class="label print-foot-daisy-label" for="$formId-foot">${I18n.t("foot.text")}</label>
            |<textarea id="$formId-foot" name="footText" class="daisy-textarea span-value print-foot-daisy-label"
-           | style="max-width: 640px; width: 100%; box-sizing: border-box;">${Html.esc(t.footText)}</textarea>
+           | style="max-width: 640px; width: 100%; height:30; box-sizing: border-box;">${Html.esc(t.footText)}</textarea>
            |""".stripMargin)
     val linesBlock =
       s"""
@@ -281,6 +311,7 @@ object TransactionFormView:
       cardId  = "transaction-card-title",
       company = t.company
     )
+
     s"""
        |<form id="$formId" class="$formClass"
        |      hx-put="/html/transaction"

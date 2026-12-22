@@ -4,12 +4,13 @@ import com.kabasoft.iws.domain.{Account, Contact, Masterfile, Vat}
 import Html.esc
 
 /**
- * Reusable field renderers for the masterfile forms.
+ * Reusable field renderers for the forms.
  * Every dropdown option list starts with a "— none —" entry.
  */
 object HtmxFields:
 
   // ── Low-level: option list ─────────────────────────────────────────────
+
   private def options[A](
                           items:    List[A],
                           selected: String,
@@ -24,10 +25,107 @@ object HtmxFields:
     }.mkString
     none + rest
 
+  def withCurrentOption(options: List[(String, String)], current: String): List[(String, String)] =
+    if current.isEmpty || options.exists(_._1 == current) then options else (current -> current) :: options
+
   // ── Accounts ───────────────────────────────────────────────────────────
 
   def accountOptions(accounts: List[Account], selected: String): String =
     options(accounts, selected, _.id, a => s"${a.id} ${a.name}")
+
+  /**
+   * Generic combobox with:
+   *   - label + <select>, wrapped in a single <div class="combo-cell">
+   *     so Tom Select's injected <div class="ts-wrapper"> does not become
+   *     an extra grid child and shift the grid alignment
+   *   - optional Tom Select class (`compact-select` by default)
+   *   - hx-get/hx-target/hx-swap/hx-include/hx-trigger
+   *   - configurable id, name, value, options, width
+   *
+   * Uses `I18n.t` for the label, so pass a key.
+   */
+  def comboBoxRow(
+                   labelKey:     String,
+                   id:           String,
+                   name:         String,
+                   options:      List[(String, String)],
+                   value:        String,
+                   hxGet:        String         = "",
+                   hxTarget:     String         = "",
+                   hxSwap:       String         = "innerHTML",
+                   hxInclude:    String         = "closest form",
+                   hxTrigger:    String         = "change",
+                   width:        String         = "360px",
+                   height:       String         = "28px",
+                   fontSize:     String         = "13px",
+                   placeholder:  Option[String] = None,
+                   extraClass:   String         = "daisy-select compact-select",
+                   emptyOption:  Boolean        = true,
+                   emptyLabel:   String         = "",
+                   dropdownZ:    String         = "9000",
+                   disabled:     Boolean        = false
+                 ): String =
+    val zStyle = if dropdownZ.nonEmpty then s" --ts-dropdown-z: $dropdownZ;" else ""
+    val dis = if disabled then " disabled" else ""
+
+    // Tom Select's visible control height is `--ts-control-height` (CSS var) —
+    // the inline `height` on the hidden <select> is ignored by Tom Select.
+    // Derive the CSS vars from `height` so the control matches the requested size:
+    //   --ts-control-height   = height
+    //   --ts-item-line-height = height − 2px  (inner text/input line)
+    val heightPx: Int =
+      if height.endsWith("px") then height.stripSuffix("px").toIntOption.getOrElse(28)
+      else 28
+    val itemLineH: String = s"${math.max(10, heightPx - 2)}px"
+    val controlH:  String = height
+
+    // The CSS vars go on .combo-cell so they inherit into the .ts-wrapper
+    // (Tom Select's wrapper is a sibling of the hidden <select>, so inline
+    //  style on the <select> does NOT cascade into the wrapper).
+    val cellStyle: String =
+      s"--ts-control-height: $controlH; --ts-item-line-height: $itemLineH;$zStyle"
+
+    val optsHtml =
+      (if emptyOption then
+        s"""<option value="">${Html.esc(if emptyLabel.nonEmpty then emptyLabel else I18n.t("select"))}</option>"""
+      else "") +
+        options.map { case (v, l) =>
+          val sel = if v == value then " selected" else ""
+          s"""<option value="${Html.esc(v)}"$sel>${Html.esc(l)}</option>"""
+        }.mkString
+
+    val phAttr = placeholder.map(p => s""" data-placeholder="${Html.esc(p)}"""").getOrElse("")
+
+    // Hide the original <select> when Tom Select will wrap it (compact-select).
+    // Server-side hide → the native select never appears next to the Tom Select
+    // control, regardless of whether the `tomselected` class / `display:none` JS
+    // succeeded.
+    val hideOriginal: String =
+      if extraClass.contains("compact-select") then " display: none !important;"
+      else ""
+
+    // Only emit hx-* attributes when they were supplied
+    val hxAttrs =
+      (if hxGet.nonEmpty    then s""" hx-get="${Html.esc(hxGet)}""""         else "") +
+        (if hxTarget.nonEmpty then s""" hx-target="${Html.esc(hxTarget)}""""   else "") +
+        (if hxGet.nonEmpty || hxTarget.nonEmpty then
+          s""" hx-swap="${Html.esc(hxSwap)}" hx-include="${Html.esc(hxInclude)}" hx-trigger="${Html.esc(hxTrigger)}""""
+        else "")
+
+    s"""
+       |<label for="$id"
+       |       style="font-size: 13px; color: #4a4a4a; margin: 0; white-space: nowrap;">
+       |  ${Html.esc(I18n.t(labelKey))}
+       |</label>
+       |<div class="combo-cell" style="$cellStyle">
+       |  <select id="$id" name="${Html.esc(name)}" $dis class="$extraClass"
+       |          $phAttr
+       |          style="width: $width; max-width: $width; height: $height;
+       |                 font-size: $fontSize; padding: 0 6px; box-sizing: border-box;$hideOriginal"$hxAttrs>
+       |    $optsHtml
+       |  </select>
+       |</div>
+       |""".stripMargin
 
   def accountSelect(
                      id:       String,
@@ -85,7 +183,8 @@ object HtmxFields:
        |</select>""".stripMargin
 
   def hiddenField(name: String, value: String): String =
-         s"""<input type="hidden" name="$name" value="${esc(value)}" />"""
+    s"""<input type="hidden" name="$name" value="${esc(value)}" />"""
+
   // ── Contacts ───────────────────────────────────────────────────────────
 
   def contactOptions(contacts: List[Contact], selected: String): String =
@@ -193,20 +292,24 @@ object HtmxFields:
        |       type="number" step="0.01" value="$value" />""".stripMargin
 
   def numberRowA(
-                 labelTitle: String,
-                 id: String,
-                 name: String,
-                 value: String,
-                 width: String = "100%",
-                 readonly: Boolean = false
-               ): String =
-        val ro = if readonly then " readonly" else ""
-        s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
-          |<input id="$id" class="daisy-input daisy-input-accent num" name="$name"
-          |       type="number" step="0.01"  style="width: $width; box-sizing: border-box;  text-align: right;"
-          |       value="$value" />""".stripMargin
+                  labelTitle: String,
+                  id: String,
+                  name: String,
+                  value: String,
+                  width: String = "100%",
+                  height: String = "20px",
+                  fontSize:String ="11px",
+                  readonly: Boolean = false
+                ): String =
+    val ro = if readonly then " readonly" else ""
+    s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
+       |<input id="$id" class="daisy-input daisy-input-accent num" name="$name"
+       |       type="number" step="0.01"  style="width: $width; box-sizing: border-box;  height:$height;
+       |        font-size:$fontSize;, text-align: right;"
+       |       value="$value"$ro />""".stripMargin
 
   // ── Text / textarea / checkbox ─────────────────────────────────────────
+
   def textInput(
                  id:       String,
                  name:     String,
@@ -227,23 +330,23 @@ object HtmxFields:
        |${textInput(id, name, value, readonly)}""".stripMargin
 
   def textRowA(
-               labelTitle: String,
-               id: String,
-               name: String,
-               value: String,
-               readonly: Boolean = false
-             ): String =
-      val ro = if readonly then " readonly" else ""
-       s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
-         | <input id="$id-td" name=$name type="number" readonly class="daisy-input"
-         |      style="width: 100%; box-sizing: border-box;  text-align: right;"
-         |      value="${esc(value)}"$ro />"""
+                labelTitle: String,
+                id: String,
+                name: String,
+                value: String,
+                readonly: Boolean = false
+              ): String =
+    val ro = if readonly then " readonly" else ""
+    s"""<label class="daisy-label" for="$id">${esc(labelTitle)}</label>
+       | <input id="$id-td" name=$name type="number" readonly class="daisy-input"
+       |      style="width: 100%; box-sizing: border-box;  text-align: right;"
+       |      value="${esc(value)}"$ro />"""
 
   def dateRow(
                label: String,
                id: String,
                name: String,
-               value: String, // must be ISO "yyyy-MM-dd" (empty allowed)
+               value: String,
                readonly: Boolean = false
              ): String =
     val ro = if readonly then " readonly" else ""
@@ -359,6 +462,7 @@ object HtmxFields:
     ("+", "+ — add"),
     ("-", "- — delete")
   )
+
   // ── Date helper ────────────────────────────────────────────────────────
 
   private val isoDateFmt =
@@ -368,11 +472,7 @@ object HtmxFields:
     if i == null then ""
     else isoDateFmt.format(i.atZone(java.time.ZoneId.systemDefault()))
 
-  // ── Generic combobox ───────────────────────────────────────────────────
-  // A native <select> styled by DaisyUI. Optional hx-* attributes let the
-  // combo drive another region (e.g. the transaction list). `extraClass`
-  // is used to mark filter selectors (`.filter-select`) that must remain
-  // interactive in view mode; `disabled` renders the disabled attribute.
+  // ── Generic combobox (legacy style — kept for existing callers) ────────
 
   def comboRow(
                 label: String,
@@ -390,7 +490,7 @@ object HtmxFields:
               ): String =
     val opts = options.map { case (v, lbl) =>
       val sel = if v == value then " selected" else ""
-      s"""<option value="${Html.esc(v)}"$sel>${Html.esc(lbl)}</option>"""
+      s"""<option value="${Html.esc(v)}"$sel  style="width: 100%;">${Html.esc(lbl)}</option>"""
     }.mkString
 
     val htmxAttrs =
@@ -411,17 +511,18 @@ object HtmxFields:
        |  $opts
        |</select>""".stripMargin
 
-    // In a shared HtmxFields or HtmxButtons object:
+  // ── Toolbar button ─────────────────────────────────────────────────────
+
   def toolbarButton(
-                       tooltip: String,
-                       action: String, // e.g. "hx-get='/html/financials/new'"
-                       iconHtml: String, // inline SVG or CoreUI icon markup
-                       disabled: Boolean = false
-                     ): String =
-      s"""<span class="toolbar-btn-wrap" title="${esc(tooltip)}">
-         |  <button type="button" class="toolbar-btn${if disabled then " disabled" else ""}"
-         |          $action ${if disabled then "disabled" else ""}>
-         |    $iconHtml
-         |  </button>
-         |</span>
-         |""".stripMargin
+                     tooltip:  String,
+                     action:   String,
+                     iconHtml: String,
+                     disabled: Boolean = false
+                   ): String =
+    s"""<span class="toolbar-btn-wrap" title="${esc(tooltip)}">
+       |  <button type="button" class="toolbar-btn${if disabled then " disabled" else ""}"
+       |          $action ${if disabled then "disabled" else ""}>
+       |    $iconHtml
+       |  </button>
+       |</span>
+       |""".stripMargin

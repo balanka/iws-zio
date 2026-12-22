@@ -8,11 +8,12 @@ object HtmxCss:
       |       Density variables
       |       ========================================== */
       |    :root {
-      |      --grid-row-gap:      3px;
+      |      --ts-dropdown-z:     1000;
+      |      --grid-row-gap:      2px;
       |      --grid-col-gap:      8px;
       |      --grid-label-size:   12px;
-      |      --grid-input-height: 26px;
-      |      --grid-textarea-min: 34px;
+      |      --grid-input-height: 20px;
+      |      --grid-textarea-min: 22px;
       |      --card-pad:          8px 10px;
       |      --card-title-size:   13px;
       |      --card-title-mb:     6px;
@@ -26,7 +27,12 @@ object HtmxCss:
       |      --btn-font:          10px;
       |      --wrapper-spacing:   0.5rem;
       |      --wrapper-pad:       0.75rem;
-      |      --subgrid-max-height: 320px;
+      |      --subgrid-max-height: 620px;
+      |      --ts-control-height:      16px;
+      |      --ts-item-line-height:    14px;
+      |      --ts-option-line-height:  14px;
+      |      --ts-option-padding-y:    1px;
+      |      --ts-max-height:          440px;
       |    }
       |
       |    html[data-density="xdense"] {
@@ -52,7 +58,7 @@ object HtmxCss:
       |    }
       |
       |    html[data-density="normal"] {
-      |      --grid-row-gap:      6px;
+      |      --grid-row-gap:      3px;
       |      --grid-col-gap:      12px;
       |      --grid-label-size:   13px;
       |      --grid-input-height: 30px;
@@ -74,7 +80,7 @@ object HtmxCss:
       |    }
       |
       |    html[data-density="spacious"] {
-      |      --grid-row-gap:      10px;
+      |      --grid-row-gap:      6px;
       |      --grid-col-gap:      16px;
       |      --grid-label-size:   14px;
       |      --grid-input-height: 36px;
@@ -579,8 +585,7 @@ object HtmxCss:
       |    .subgrid-block table td input,
       |    .subgrid-block table td select,
       |    .subgrid-block table td textarea,
-      |    .subgrid-block table td div,
-      |    .subgrid-block table td span {
+      |    .subgrid-block table td {
       |       margin: 0 !important;
       |       width: 100% !important;
       |       box-sizing: border-box !important;
@@ -589,6 +594,35 @@ object HtmxCss:
       |       padding-right: 4px !important;
       |       border-radius: 0 !important; /* Optional: makes inputs square to fit flush */
       |   }
+      |
+      |   .subgrid-block .input-money {
+      |  position: relative;
+      |  display: block;
+      |  width: 100%;
+      |  min-width: 0;
+      |}
+      |.subgrid-block .input-money > .input,
+      |.subgrid-block .input-money > .calc-cell {
+      |  width: 100% !important;
+      |  box-sizing: border-box !important;
+      |  padding-right: 22px !important;     /* room for the suffix */
+      |  text-align: right;
+      |}
+      | .subgrid-block .input-money > .currency-suffix {
+      |   position: absolute !important;
+      |   right: 4px !important;
+      |   top: 50%;
+      |   transform: translateY(-50%);
+      |   width: auto !important;             /* ← critical: undo the 100% */
+      |   margin: 0 !important;
+      |   padding: 0 !important;
+      |   pointer-events: none;
+      |   user-select: none;
+      |   font-size: 10px;
+      |   line-height: 1;
+      |   color: #888;
+      |   white-space: nowrap;
+      | }
       |
       |   /* 3. If there's a wrapper div inside the cell, remove its padding too */
       |   .subgrid-block table td > div,
@@ -670,7 +704,10 @@ object HtmxCss:
       |      overflow: hidden;
       |      text-overflow: ellipsis;
       |    }
-      |
+      |   .subgrid-block table td.num,
+      |   .subgrid-block table td:has(.input-money) {
+      |       min-width: 72px;          /* price / amount columns need room */
+      |    }
       |    .transaction-form .htmx-subgrid tfoot .subgrid-foot-row > td {
       |      background: #f6f1fd;
       |      border-top-color: #cdb8ec;
@@ -693,39 +730,86 @@ object HtmxCss:
       |      font-size: var(--grid-label-size);
       |    }
       |
+      |   .transaction-form .collapsible-content > .label,
+      |   .financials-form .collapsible-content > .label {
+      |     display: flex;
+      |     align-items: center;
+      |     padding: 0;
+      |     margin: 0;
+      |     min-height: 0;
+      |     height: auto;
+      |     font-size: 11px;
+      |     line-height: 1;          /* 11px tall, matches the control */
+      |     white-space: nowrap;
+      |   }
+      |
       |   /* 1. Let the field column shrink below the date input's intrinsic width */
-      |   .transaction-form .collapsible-content {
+      |   .transaction-form .collapsible-content,
+      |   .financials-form .collapsible-content {
+      |       align-content: start;
       |       grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr) !important;
       |   }
       |
-      |   /* 2. Cap the date field exactly like the combo — same 240px max */
-      |    .transaction-form .collapsible-content input[type="date"] {
-      |       width: 100%;
-      |       max-width: 240px;
-      |       min-width: 0;
-      |       box-sizing: border-box;
-      |     }
+      |   .transaction-form .collapsible-content input[type="date"],
+      |   .financials-form .collapsible-content input[type="date"],
+      |   #transaction-form-td,
+      |   #financials-form-td {
+      |     width: fit-content !important;      /* shrink to the date text */
+      |     max-width: 12em !important;         /* hard cap, ~"08/23/2015" + icon */
+      |     min-width: 0 !important;
+      |     justify-self: start !important;     /* grid item must NOT stretch to the 1fr track */
+      |     box-sizing: border-box;
+      |   }
       |
-      |   /* 3. Make sure the combo keeps the same cap (already the case, but explicit) */
+      |   input[type="date"]::-webkit-datetime-edit {
+      |     flex: 0 0 auto;                     /* the value must not grow */
+      |     padding: 0;
+      |   }
+      |
+      |   input[type="date"]::-webkit-calendar-picker-indicator {
+      |     flex: 0 0 auto;
+      |     margin: 0 0 0 2px;
+      |     padding: 0;
+      |     cursor: pointer;
+      |   }
+      |
+      |   .transaction-form .collapsible-content > textarea,
+      |   .financials-form .collapsible-content > textarea {
+      |     min-height: 18px;
+      |     height: 18px;
+      |     padding: 0 4px;
+      |     line-height: 18px;
+      |     resize: vertical;      /* still resizable if needed */
+      |   }
+      |
+      |   .transaction-form .collapsible-content input[type="date"],
+      |   .financials-form .collapsible-content input[type="date"] {
+      |     height: 18px;
+      |     font-size: var(--grid-label-size);
+      |   }
+      |
+      |   .transaction-form .collapsible-content > .input,
+      |   .financials-form .collapsible-content > .input,
+      |   .transaction-form .collapsible-content input[type="date"],
+      |   .financials-form .collapsible-content input[type="date"] {
+      |     height: 16px;
+      |     padding: 0 4px;
+      |     border-width: 1px;
+      |     line-height: 14px !important;
+      |     font-size: 11px;
+      |   }
+      |
       |   .transaction-form .collapsible-content > .combo,
       |   .transaction-form .collapsible-content > .combo .combo-trigger {
       |       width: 100%;
       |       max-width: 240px;
       |       min-width: 0;
       |       box-sizing: border-box;
+      |       row-gap: 1px;
+      |       padding: 4px 8px;
+      |       align-content: start;   /* don't stretch rows to fill the container */
       |   }
       |
-      |
-      |   #transaction-form-td,
-      |   #transaction-form-copyFrom,
-      |   #transaction-form-copyFrom + *,
-      |   .transaction-form .combo,
-      |   .transaction-form .combo-trigger {
-      |     width: 100% !important;
-      |     max-width: 240px !important;
-      |     min-width: 0 !important;
-      |     box-sizing: border-box;
-      |   }
       |    /* Constrain the transaction and financials forms inside the viewport */
       |    #transaction-combined-htmx-mount,
       |    #transaction-combined-htmx-mount .htmx-page-wrapper,
@@ -733,19 +817,19 @@ object HtmxCss:
       |    #transaction-combined-htmx-mount .daisy-card-body,
       |    #transaction-combined-htmx-mount .daisy-card-content,
       |    #transaction-form,
-      |    #transaction-form .collapsible-section,
       |    #financials-combined-htmx-mount,
       |    #financials-combined-htmx-mount .htmx-page-wrapper,
       |    #financials-combined-htmx-mount .daisy-card,
       |    #financials-combined-htmx-mount .daisy-card-body,
       |    #financials-combined-htmx-mount .daisy-card-content,
-      |    
+      |
+      |
       |    #financials-form,
       |    #financials-form .collapsible-section {
       |      max-width: 100% !important;
       |      min-width: 0 !important;
-      |      overflow: hidden !important;
       |      box-sizing: border-box !important;
+      |      overflow: visible !important;      /* dropdowns inside must NOT be clipped */
       |    }
       |
       |    table.htmx-table-fixed th.subgrid-actions {
@@ -758,6 +842,8 @@ object HtmxCss:
       |      grid-column: 2 / -1;
       |      width: 100%;
       |    }
+      |
+      |
       |    .collapsible-content > .input,
       |    .collapsible-content > .select {
       |      width: 100%;
@@ -784,22 +870,6 @@ object HtmxCss:
       |      opacity: 0.5;
       |    }
       |
-      |    /* Filter selects — always interactive */
-      |    select.filter-select,
-      |    .form-readonly select.filter-select,
-      |    .htmx-form.form-readonly select.filter-select,
-      |    .collapsible-content > select.filter-select,
-      |    select.filter-select:disabled {
-      |      pointer-events: auto !important;
-      |      cursor: pointer !important;
-      |      opacity: 1 !important;
-      |    }
-      |    .form-readonly select.filter-select,
-      |    .htmx-form.form-readonly select.filter-select {
-      |      background: #ffffff !important;
-      |      color: #333333 !important;
-      |      border-color: #bcd9f5 !important;
-      |    }
       |
       |    /* Computed cells — inert */
       |    .calc-cell-wrap,
@@ -861,13 +931,7 @@ object HtmxCss:
       |
       |    /* Collapsible form sections */
       |    .htmx-form { display: block; }
-      |    .collapsible-section {
-      |      border: 1px solid #e5e7eb;
-      |      border-radius: 6px;
-      |      background: #fff;
-      |      margin-bottom: var(--grid-row-gap);
-      |      overflow: hidden;
-      |    }
+
       |    .collapsible-section + .collapsible-section { margin-top: 2px; }
       |    .collapsible-summary {
       |      display: flex;
@@ -906,7 +970,7 @@ object HtmxCss:
       |      row-gap:    var(--grid-row-gap);
       |      align-items: center;
       |      background: #fafafa;
-      |      padding: 8px;
+      |      padding: 4px 8px;
       |      border-radius: 0;
       |    }
       |    .collapsible-content > input[type="hidden"] { display: none; }
@@ -999,6 +1063,7 @@ object HtmxCss:
       |    .transaction-form .collapsible-section {
       |      border-color: #cdb8ec;
       |      box-shadow: 0 1px 2px rgba(90, 50, 140, 0.05);
+      |      overflow: visible !important;
       |    }
       |    .transaction-form .collapsible-summary {
       |      background: linear-gradient(135deg, #ece2fa 0%, #e0d0f7 100%);
@@ -1079,4 +1144,234 @@ object HtmxCss:
       |   [popover]::backdrop {
       |     background-color: rgba(0, 0, 0, 0.1);
       |    }
+      |
+      |    .compact-select { height: 24px; font-size: 11px; padding: 0 4px; }
+      |    #journal-query select.daisy-select,
+      |   #journal-query .filter-select {
+      |     height: 24px;
+      |     font-size: 11px;
+      |     padding: 0 4px;
+      |     min-height: 0;
+      |     line-height: 24px;
+      |   }
+      |
+      |   #journal-query .label {
+      |     font-size: 11px;
+      |     line-height: 12px;
+      |     margin-bottom: 0;
+      |   }
+      |
+      |   /* ~20 rows visible */
+      |   .ts-dropdown-content {
+      |     max-height: 440px;
+      |     overflow-y: auto;
+      |   }
+      |   /* ────────────────────────────────────────────────
+      |   Tom Select (account combobox and other compact selects)
+      |   ──────────────────────────────────────────────── */
+      |
+      |
+      |   /* zebra #cceeff #e3f2fd #cceeff */
+      |   .ts-dropdown .option:nth-child(even) { background-color: #e3f2fd  !important; }
+      |   .ts-dropdown .option:nth-child(odd)  { background-color: #ffffff !important; }
+      |
+      |   .ts-dropdown .option:hover,
+      |   .ts-dropdown .option.active          { background-color: #F3F5EF  !important; color: #1976d2; }
+      |   .ts-dropdown .option.selected        { font-weight: 600; color: #1976d2; }
+      |
+      |
+      |   .ts-dropdown-content {
+      |     max-height: var(--ts-max-height);
+      |     overflow-y: auto;
+      |   }
+      |   .ts-dropdown .option {
+      |     padding: var(--ts-option-padding-y) 0px;
+      |     font-size: 11px;
+      |     line-height: var(--ts-option-line-height);
+      |   }
+      |
+      |     /* Zebra striping for the Tom Select dropdown items */
+      |    .ts-dropdown .option:nth-child(even) {
+      |      background-color: #eef4fb;   /* light blue — matches your combo-item.opt-even */
+      |    }
+      |    .ts-dropdown .option:nth-child(odd) {
+      |      background-color: #ffffff;
+      |    }
+      |    /* Hover wins over zebra */
+      |    .ts-dropdown .option:hover,
+      |    .ts-dropdown .option.active {
+      |      background-color: #e3f2fd !important;
+      |      color: #1976d2;
+      |    }
+      |    /* Selected option stays highlighted even when not hovered */
+      |    .ts-dropdown .option.selected {
+      |      font-weight: 600;
+      |      color: #1976d2;
+      |    }
+      |
+      |    .ts-dropdown {
+      |     z-index: 1000 !important;
+      |   }
+      |   .collapsible-section {
+      |     border: 1px solid #e5e7eb;
+      |     border-radius: 6px;
+      |     background: #fff;
+      |     margin-bottom: var(--grid-row-gap);
+      |     overflow: visible;      /* ← was hidden */
+      |     }
+      |
+      |    .combo-cell {
+      |       min-width: 0;      /* allow shrink in the grid's 1fr column */
+      |       width: 100%;
+      |     }
+      |   .combo-cell .ts-wrapper {
+      |     width: 100%;
+      |     max-width: var(--combo-width, 260px);
+      |   }
+      |   /* Tom Select control — single line: value + input on one row */
+      |   .ts-wrapper.single .ts-control {
+      |     display: flex;
+      |     flex-wrap: nowrap;
+      |     align-items: center;
+      |     height: var(--ts-control-height);
+      |     min-height: var(--ts-control-height);
+      |     padding: 0 6px;
+      |     font-size: 11px;
+      |     line-height: var(--ts-control-height);
+      |     box-sizing: border-box;
+      |     overflow: hidden;
+      |   }
+      |   .ts-wrapper.single .ts-control > .item {
+      |     flex: 0 1 auto;
+      |     min-width: 0;
+      |     max-width: calc(100% - 22px);
+      |     height: var(--ts-item-line-height);
+      |     line-height: var(--ts-item-line-height);
+      |     font-size: 11px;
+      |     overflow: hidden;
+      |     text-overflow: ellipsis;
+      |     white-space: nowrap;
+      |   }
+      |   .ts-wrapper.single .ts-control > input {
+      |     flex: 1 1 40px;
+      |     min-width: 0;
+      |     height: var(--ts-item-line-height);
+      |     line-height: var(--ts-item-line-height);
+      |     font-size: 11px;
+      |     padding: 0;
+      |   }
+      |   /* Hide the original <select> that Tom Select wraps.
+      |   Tom Select sets inline `display: none` — but DaisyUI's .daisy-select or
+      |   another `!important` rule can override it — this guarantees it stays hidden.
+      |   */
+      |   select.tomselected { display: none !important; }
+      |
+      |   /* Hide any original <select> that already has a Tom Select wrapper sibling —
+      |   regardless of whether Tom Select added .tomselected. */
+      |   .combo-cell > select {
+      |     /* default hidden if a ts-wrapper follows it (Tom Select present) */
+      |   }
+      |   .combo-cell > .ts-wrapper + select,
+      |   .combo-cell > select:has(+ .ts-wrapper) {
+      |     display: none !important;
+      |   }
+      |
+      |   /* Hide the original <select> that Tom Select has wrapped.
+      |   :has() fallback for cases where the JS-inline hide is not applied
+      |   (e.g. before initTomSelect runs on swapped content). */
+      |
+      |   .combo-cell > select:has(+ .ts-wrapper) {
+      |     display: none !important;
+      |   }
+      |
+      |   /* Configurable z-index for Tom Select dropdown (defaults to 1000).
+      |   Override globally in :root, or per form via inline style:
+      |     <div class="journal-query-bar" style="--ts-dropdown-z: 3000;">
+      |   or on the mount:
+      |     <div id="…-combined-htmx-mount" style="--ts-dropdown-z: 3000;">
+      |   */
+      |   .ts-dropdown {
+      |     z-index: var(--ts-dropdown-z, 1000) !important;
+      |   }
+      |
+      |   /* Each Tom Select wrapper becomes its own stacking context at a high z-index
+      |   while its dropdown is open — so the dropdown floats above siblings that
+      |   have their own z-index (subgrid, table wrapper, etc.). */
+      |   .ts-wrapper {
+      |      position: relative;
+      |   }
+      |   .ts-wrapper.dropdown-active {
+      |     z-index: 1001;
+      |   }
+      |   .ts-wrapper.dropdown-active .ts-dropdown {
+      |     z-index: 1002 !important;
+      |   }
+      |   #transaction-combined-htmx-mount,
+      |   #transaction-combined-htmx-mount .htmx-page-wrapper,
+      |   #transaction-combined-htmx-mount .daisy-card,
+      |   #transaction-combined-htmx-mount .daisy-card-body,
+      |   #transaction-combined-htmx-mount .daisy-card-content,
+      |   #transaction-form,
+      |   #transaction-form .collapsible-section,
+      |   #financials-combined-htmx-mount,
+      |   #financials-combined-htmx-mount .htmx-page-wrapper,
+      |   #financials-combined-htmx-mount .daisy-card,
+      |   #financials-combined-htmx-mount .daisy-card-body,
+      |   #financials-combined-htmx-mount .daisy-card-content,
+      |   #financials-form,
+      |   #financials-form .collapsible-section {
+      |     max-width: 100% !important;
+      |     min-width: 0 !important;
+      |     box-sizing: border-box !important;
+      |   }
+      |
+      |   .transaction-form .ts-wrapper,
+      |   .transaction-form .ts-wrapper .ts-control,
+      |   .transaction-form .combo,
+      |   .transaction-form .combo-trigger,
+      |   #transaction-form-fmodule,
+      |   #transaction-form-fmodule + *,
+      |   #transaction-form-copyFrom,
+      |   #transaction-form-copyFrom + * {
+      |     width: 100%;
+      |     max-width: var(--combo-width);
+      |     min-width: 0;
+      |     box-sizing: border-box;
+      |   }
+      |   .collapsible-content > .checkbox,
+      |   .collapsible-content > input[type="checkbox"] {
+      |     height: 16px;
+      |     width: 16px;
+      |     justify-self: start;        /* ← do not stretch/push to the right */
+      |     margin: 0;
+      |     align-self: center;
+      |   }
+      |
+      |   /* Visible Tom Select control — single source of truth */
+      | .ts-wrapper.single .ts-control {
+      |   display: flex;
+      |   flex-wrap: nowrap;
+      |   align-items: center;
+      |   height: var(--ts-control-height);
+      |   min-height: var(--ts-control-height);
+      |   padding: 0 6px;
+      |   font-size: 11px;
+      |   line-height: var(--ts-control-height);
+      |   border: 1px solid #ccc;
+      |   border-radius: 4px;
+      |   background: #fff;
+      |   box-sizing: border-box;
+      |   overflow: hidden;
+      | }
+      |
+      | /* Read-only mode: keep combo-field interactive (replaces filter-select hack) */
+      | .form-readonly .combo-field,
+      | .form-readonly .combo-field + .ts-wrapper,
+      | .form-readonly .combo-field + .ts-wrapper .ts-control {
+      |   pointer-events: auto !important;
+      |   opacity: 1 !important;
+      |   background: #ffffff !important;
+      |   color: #333333 !important;
+      |   border-color: #bcd9f5 !important;
+      | }
       |""".stripMargin

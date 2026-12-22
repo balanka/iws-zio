@@ -57,7 +57,7 @@ lazy val root = (project in file("."))
         name         := "iws-api",
         organization := "KABA Soft GmbH",
         version := sys.props.getOrElse("app.version",
-          sys.env.getOrElse("APP_VERSION", "4.3.1")),
+          sys.env.getOrElse("APP_VERSION", "4.3.8")),
          scalaVersion := "3.10.1"
       )
     ),
