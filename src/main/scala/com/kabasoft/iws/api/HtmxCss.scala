@@ -28,11 +28,13 @@ object HtmxCss:
       |      --wrapper-spacing:   0.5rem;
       |      --wrapper-pad:       0.75rem;
       |      --subgrid-max-height: 620px;
+      |      --subgrid-head-height: 22px;
       |      --ts-control-height:      16px;
       |      --ts-item-line-height:    14px;
       |      --ts-option-line-height:  14px;
       |      --ts-option-padding-y:    1px;
       |      --ts-max-height:          440px;
+      |
       |    }
       |
       |    html[data-density="xdense"] {
@@ -491,6 +493,8 @@ object HtmxCss:
       |      margin: 0;
       |      width: 100%;
       |      table-layout: auto;
+      |      border-collapse: collapse;
+      |      border-spacing: 0;
       |    }
       |
       |    .htmx-subgrid .htmx-subgrid-table th,
@@ -510,7 +514,7 @@ object HtmxCss:
       |      box-shadow: inset 0 -1px 0 #e5e7eb;
       |      font-size: var(--table-font);
       |      font-weight: 600;
-      |      text-align: left;
+      |      text-align: center;
       |    }
       |
       |    /* Zebra stripes — explicit so daisyUI's :where() rule cannot lose */
@@ -677,19 +681,20 @@ object HtmxCss:
       |   .subgrid-block table td > div {
       |     background-color: #e6f7ff !important; /* #f8f9fa #fffae5 light yellow */
       |   }
-      |    .subgrid-block {
-      |      grid-column: 1 / -1;
-      |      margin-top: 8px;
-      |      padding-top: 8px;
-      |      border-top: 1px solid #e5e7eb;
-      |      border-radius: 4px;
-      |      max-width: 100%;
-      |      min-width: 0;
-      |      box-sizing: border-box;
-      |      max-height: var(--subgrid-max-height, 320px);
-      |      overflow-y: auto;
-      |      overflow-x: auto;
-      |    }
+      |
+      |   .subgrid-block {
+      |     grid-column: 1 / -1;
+      |     margin-top: 0;
+      |     padding-top: 0;
+      |     border-top: none;            /* ← was 1px solid #e5e7eb */
+      |     border-radius: 4px;
+      |     max-width: 100%;
+      |     min-width: 0;
+      |     box-sizing: border-box;
+      |     max-height: var(--subgrid-max-height, 320px);
+      |     overflow-y: auto;
+      |     overflow-x: auto;
+      |   }
       |
       |    .subgrid-block .htmx-subgrid,
       |    .subgrid-block table {
@@ -1058,6 +1063,26 @@ object HtmxCss:
       |    }
       |
       |    /* ==========================================
+      |   Financials form — layout + light-blue tint
+      |   ========================================== */
+      |   .financials-form .collapsible-section {
+      |     border-color: #bcd9f5;
+      |     background: #f4f9ff;             /* section body = light blue base */
+      |     box-shadow: 0 1px 2px rgba(30, 78, 122, 0.05);
+      |   }
+      |   .financials-form .collapsible-summary {
+      |      background: linear-gradient(135deg, #e6f2fc 0%, #d6e9fb 100%);  /* header row */
+      |     color: #1e4e7a;
+      |     border-bottom: 1px solid #bcd9f5;
+      |   }
+      |   .financials-form .collapsible-summary:hover {
+      |      background: linear-gradient(135deg, #d6e9fb 0%, #c6e0f8 100%);
+      |   }
+      |   .financials-form .collapsible-content {
+      |     background: #eaf4fe;             /* grid content = slightly lighter blue */
+      |   }
+      |
+      |    /* ==========================================
       |       Transaction form — layout + tint
       |       ========================================== */
       |    .transaction-form .collapsible-section {
@@ -1088,19 +1113,7 @@ object HtmxCss:
       |      height: var(--grid-input-height);
       |    }
       |
-      |   #financials-form-sec-header.collapsible-section,
-      |   #financials-form-sec-header > .collapsible-summary,
-      |   #financials-form-sec-header > .collapsible-content {
-      |     background: var(--color-base-100, #fff) !important;
-      |   }
-      |   #financials-form-sec-header > .collapsible-summary {
-      |     border-bottom: 1px solid #f0d3a0;
-      |   }
-      |
-      |    .financials-form .collapsible-section { border-color: #bcd9f5; }
-      |    .financials-form .collapsible-summary { background: #d6e9fb; }
-      |    .financials-form .collapsible-summary:hover { background: #c6e0f8; }
-      |    .financials-form .collapsible-content { background: #eaf4fe; }
+
       |
       |    /* Form tints */
       |    .partner-form .collapsible-section { border-color: #bcd9f5; }
@@ -1374,4 +1387,222 @@ object HtmxCss:
       |   color: #333333 !important;
       |   border-color: #bcd9f5 !important;
       | }
+      |
+      |  /* ==========================================
+      |   Form fields — custom (no DaisyUI classes)
+      |   ========================================== */
+      | :root {
+      |   --field-height:   18px;   /* single-line controls */
+      |   --field-font:     11px;
+      |   --field-padding:  0 4px;
+      |   --field-border:   1px solid #ccc;
+      |   --field-radius:   3px;
+      |   --ts-control-height:   18px;
+      |   --ts-item-line-height: 16px;
+      |   --ts-option-line-height: 14px;
+      |   --ts-option-padding-y:   1px;
+      |   --ts-max-height:         440px;
+      | }
+      |
+      | /* Label */
+      | .field-label {
+      |   display: block;
+      |   margin: 0;
+      |   padding: 0;
+      |   font-size: var(--field-font);
+      |   line-height: 1;
+      |   color: #333;
+      |   white-space: nowrap;
+      |   align-self: center;
+      | }
+      |
+      | /* Inputs / selects / textareas */
+      | .field-input,
+      | .field-textarea,
+      | .field-select,
+      | .combo-field {
+      |   height: var(--field-height);
+      |   min-height: 0;
+      |   padding: var(--field-padding);
+      |   font-size: var(--field-font);
+      |   line-height: var(--field-height);
+      |   border: var(--field-border);
+      |   border-radius: var(--field-radius);
+      |   background: #fff;
+      |   color: #222;
+      |   box-sizing: border-box;
+      |   font-family: inherit;
+      | }
+      |
+      | .field-textarea {
+      |   height: auto;
+      |   min-height: var(--field-height);
+      |   line-height: 1.3;
+      |   resize: vertical;
+      | }
+      |
+      | .field-input:focus,
+      | .field-textarea:focus,
+      | .field-select:focus {
+      |   outline: none;
+      |   border-color: #1976d2;
+      | }
+      |
+      | .field-checkbox {
+      |   width: 14px;
+      |   height: 14px;
+      |   margin: 0;
+      |   accent-color: #1976d2;
+      |   justify-self: start;
+      |   align-self: center;
+      | }
+      |
+      | /* Form grid — 4 columns, tight rows */
+      | .collapsible-content {
+      |   display: grid;
+      |   grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+      |   column-gap: var(--grid-col-gap);
+      |   row-gap: var(--grid-row-gap);
+      |   align-items: center;
+      |   align-content: start;
+      |   background: #fafafa;
+      |   padding: 4px 8px;
+      | }
+      |
+      | .collapsible-content > input[type="hidden"] { display: none; }
+      |
+      | /* Tom Select visible control */
+      | .ts-wrapper.single .ts-control {
+      |   display: flex;
+      |   flex-wrap: nowrap;
+      |   align-items: center;
+      |   height: var(--ts-control-height);
+      |   min-height: var(--ts-control-height);
+      |   padding: 0 6px;
+      |   font-size: var(--field-font);
+      |   line-height: var(--ts-control-height);
+      |   border: var(--field-border);
+      |   border-radius: var(--field-radius);
+      |   background: #fff;
+      |   box-sizing: border-box;
+      |   overflow: hidden;
+      | }
+      | .ts-wrapper.single .ts-control > .item {
+      |   flex: 0 1 auto;
+      |   min-width: 0;
+      |   max-width: calc(100% - 22px);
+      |   height: var(--ts-item-line-height);
+      |   line-height: var(--ts-item-line-height);
+      |   font-size: var(--field-font);
+      |   overflow: hidden;
+      |   text-overflow: ellipsis;
+      |   white-space: nowrap;
+      | }
+      | .ts-wrapper.single .ts-control > input {
+      |   flex: 1 1 40px;
+      |   min-width: 0;
+      |   height: var(--ts-item-line-height);
+      |   line-height: var(--ts-item-line-height);
+      |   font-size: var(--field-font);
+      |   padding: 0;
+      | }
+      |
+      | /* Tom Select dropdown */
+      | .ts-dropdown {
+      |   font-size: var(--field-font);
+      |   border: var(--field-border);
+      |   border-radius: var(--field-radius);
+      |   background: #fff;
+      |   max-height: var(--ts-max-height);
+      |   overflow-y: auto;
+      |   z-index: var(--ts-dropdown-z, 1000);
+      | }
+      | .ts-dropdown .option {
+      |   padding: var(--ts-option-padding-y) 6px;
+      |   line-height: var(--ts-option-line-height);
+      |   font-size: var(--field-font);
+      | }
+      |   .ts-dropdown .option:nth-child(even) { background: #eef4fb; }
+      |   .ts-dropdown .option:hover,
+      |   .ts-dropdown .option.active        { background: #e3f2fd; color: #1976d2; }
+      |  .ts-dropdown .option.selected      { font-weight: 600; color: #1976d2; }
+      |
+      |   #financials-form-sec-header.collapsible-section {
+      |     background: #f4f9ff !important;
+      |     border-color: #bcd9f5 !important;
+      |   }
+      |   #financials-form-sec-header > .collapsible-summary {
+      |     background: linear-gradient(135deg, #e6f2fc 0%, #d6e9fb 100%) !important;
+      |     color: #1e4e7a !important;
+      |     border-bottom: 1px solid #bcd9f5;
+      |   }
+      |   #financials-form-sec-header > .collapsible-content {
+      |     background: #eaf4fe !important;
+      |   }
+      |
+      |   /* 1. Ensure zero td padding (more specific than .htmx-subgrid …) */
+      |.subgrid-block .htmx-subgrid .htmx-subgrid-table th,
+      |.subgrid-block .htmx-subgrid .htmx-subgrid-table td {
+      |  padding: 0 !important;
+      |  line-height: 1;
+      |  vertical-align: middle;
+      |}
+      |
+      |/* 2. All controls inside the subgrid: same height, no radius */
+      |.subgrid-block .field-input,
+      |.subgrid-block .combo-field,
+      |.subgrid-block .ts-wrapper.single .ts-control,
+      |.subgrid-block .calc-cell {
+      |  height: 16px;
+      |  min-height: 16px;
+      |  line-height: 16px;
+      |  padding: 0 3px;
+      |  border-radius: 0;
+      |  margin: 0;
+      |  box-sizing: border-box;
+      |  font-size: 11px;
+      |}
+      |
+      |/* 3. Computed cells were 26px via --grid-input-height */
+      |.subgrid-block .calc-cell {
+      |  height: 16px;
+      |  line-height: 16px;
+      |}
+      |
+      | /* 4. Action button was unstyled after dropping daisy-btn */
+      |   .subgrid-block .subgrid-actions {
+      |     padding: 0 !important;
+      |     vertical-align: middle;
+      | }
+      |   .subgrid-block .subgrid-actions .field-btn {
+      |      height: 16px;
+      |     min-height: 16px;
+      |     line-height: 16px;
+      |     padding: 0 4px;
+      |     margin: 0;
+      |     border-radius: 0;
+      |     font-size: 11px;
+      |   }
+      |
+      |   /* 5. Keep one divider between columns instead of two borders (optional) */
+      |   .subgrid-block .field-input,
+      |   .subgrid-block .combo-field,
+      |   .subgrid-block .calc-cell {
+      |     border-width: 0 1px 0 0;
+      |   }
+      |   /* All subgrid header rows: same fixed height, single line */
+      |   .htmx-subgrid .htmx-subgrid-table thead th,
+      |   .subgrid-block .htmx-subgrid .htmx-subgrid-table thead th {
+      |     height: 20px;              /* set the shared height (pick 18–22px) */
+      |     min-height: 20px;
+      |     line-height: 20px;
+      |     padding: 0 4px;            /* no vertical padding */
+      |     font-size: 11px;
+      |     font-weight: 600;
+      |     vertical-align: middle;
+      |     white-space: nowrap;       /* prevent 2-line labels from growing the row */
+      |     overflow: hidden;
+      |     text-overflow: ellipsis;
+      |     box-sizing: border-box;
+      |   }
       |""".stripMargin

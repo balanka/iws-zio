@@ -56,7 +56,7 @@ object HtmxFields:
                    hxInclude:    String         = "closest form",
                    hxTrigger:    String         = "change",
                    width:        String         = "360px",
-                   height:       String         = "28px",
+                   height:       String         = "18px",
                    fontSize:     String         = "13px",
                    placeholder:  Option[String] = None,
                    extraClass:   String         = "daisy-select compact-select",
@@ -113,10 +113,7 @@ object HtmxFields:
         else "")
 
     s"""
-       |<label for="$id"
-       |       style="font-size: 13px; color: #4a4a4a; margin: 0; white-space: nowrap;">
-       |  ${Html.esc(I18n.t(labelKey))}
-       |</label>
+       |<label class="field-label print-foot-daisy-label" for="$id">${Html.esc(I18n.t(labelKey))}</label>
        |<div class="combo-cell" style="$cellStyle">
        |  <select id="$id" name="${Html.esc(name)}" $dis class="$extraClass"
        |          $phAttr

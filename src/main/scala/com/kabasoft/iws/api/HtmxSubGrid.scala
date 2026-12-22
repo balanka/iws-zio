@@ -66,7 +66,7 @@ object HtmxSubGrid:
 
     s"""
        |<div id="$id" class="htmx-subgrid htmx-subgrid-readonly" data-prefix="$prefix">
-       |  <table class="daisy-table daisy-table-zebra daisy-table-xs htmx-subgrid-table">
+       |  <table class="htmx-data-table htmx-subgrid-table">
        |    <thead><tr>$headerCells</tr></thead>
        |    <tbody>$bodyRows</tbody>
        |  </table>
@@ -88,8 +88,8 @@ object HtmxSubGrid:
     val visibleColumns = columns.filterNot(_.hidden)
     val hasResizable   = visibleColumns.exists(_.resizable)
     val tableCls =
-      if hasResizable then "daisy-table daisy-table-zebra daisy-table-xs htmx-subgrid-table htmx-table-fixed"
-      else "daisy-table daisy-table-zebra daisy-table-xs htmx-subgrid-table"
+      if hasResizable then "htmx-data-table htmx-subgrid-table htmx-table-fixed"
+      else "htmx-data-table htmx-subgrid-table"
 
     val headerCells = visibleColumns.map { c =>
       val clsList = List(
@@ -126,14 +126,14 @@ object HtmxSubGrid:
             val sel = if v == value then " selected" else ""
             s"""<option value="${esc(v)}"$sel${optionAttrs(col, v)}>${esc(label)}</option>"""
           }.mkString
-          s"""<select class="daisy-select daisy-select-xs ${esc(col.cssClass)}"
+          s"""<select class="combo-field ${esc(col.cssClass)}"
              |        name="$prefix.$idx.${esc(col.field)}">
              |  $opts
              |</select>""".stripMargin
 
         case CellKind.Money =>
-          s"""<span class="daisy-input-money">
-             |  <input class="daisy-input daisy-input-xs num ${esc(col.cssClass)}"
+          s"""<span class="input-money">
+             |  <input class="field-input num ${esc(col.cssClass)}"
              |         type="number" step="0.01"
              |         name="$prefix.$idx.${esc(col.field)}"
              |         value="${esc(value)}" />
@@ -141,19 +141,19 @@ object HtmxSubGrid:
              |</span>""".stripMargin
 
         case CellKind.Number =>
-          s"""<input class="daisy-input daisy-input-xs num ${esc(col.cssClass)}"
+          s"""<input class="field-input num ${esc(col.cssClass)}"
              |       type="number" step="1"
              |       name="$prefix.$idx.${esc(col.field)}"
              |       value="${esc(value)}" />""".stripMargin
 
         case CellKind.Date =>
-          s"""<input class="daisy-input daisy-input-xs ${esc(col.cssClass)}"
+          s"""<input class="field-input ${esc(col.cssClass)}"
              |       type="date"
              |       name="$prefix.$idx.${esc(col.field)}"
              |       value="${esc(value)}" />""".stripMargin
 
         case CellKind.Computed =>
-          s"""<span class="daisy-input-money calc-money">
+          s"""<span class="input-money calc-money">
              |  <span class="calc-cell num ${esc(col.cssClass)}"
              |        data-expr="${esc(col.expr)}"
              |        tabindex="-1"
@@ -170,13 +170,13 @@ object HtmxSubGrid:
              |</span>""".stripMargin
 
         case CellKind.Text if col.readonly =>
-          s"""<input class="daisy-input daisy-input-xs ${esc(col.cssClass)} fk-cell"
+          s"""<input class="field-input ${esc(col.cssClass)} fk-cell"
              |       tabindex="-1"
              |       name="$prefix.$idx.${esc(col.field)}"
              |       value="${esc(value)}" readonly />""".stripMargin
 
         case CellKind.Text =>
-          s"""<input class="daisy-input daisy-input-xs ${esc(col.cssClass)}"
+          s"""<input class="field-input ${esc(col.cssClass)}"
              |       name="$prefix.$idx.${esc(col.field)}"
              |       value="${esc(value)}" />""".stripMargin
 
@@ -205,7 +205,7 @@ object HtmxSubGrid:
       s"""<tr>
          |  $visibleCells
          |  <td class="subgrid-actions">
-         |    <button type="button" class="daisy-btn btn-xs daisy-btn-ghost"
+         |    <button type="button" class="field-btn"
          |            onclick="removeSubRow(this)">×</button>
          |    ${hiddenFor(idx.toString, row.hidden)}$hiddenCells
          |  </td>
@@ -232,7 +232,7 @@ object HtmxSubGrid:
       s"""<tr>
          |  $templateVisible
          |  <td class="subgrid-actions">
-         |    <button type="button" class="daisy-btn btn-xs daisy-btn-ghost"
+         |    <button type="button" class="field-btn"
          |            onclick="removeSubRow(this)">×</button>
          |    <input type="hidden" name="$prefix.__INDEX__.${esc(fkField)}" value="${esc(fkValue)}" />
          |    $templateHidden
