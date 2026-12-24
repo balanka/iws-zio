@@ -3,8 +3,8 @@ package com.kabasoft.iws.api
 import com.kabasoft.iws.domain.{Account, Journal, ModelId}
 import com.kabasoft.iws.domain.AppError.RepositoryError
 import com.kabasoft.iws.repository.{AccountRepository, JournalRepository}
-import zio._
-import zio.http._
+import zio.*
+import zio.http.*
 
 object JournalCombinedPage:
 
@@ -16,7 +16,7 @@ object JournalCombinedPage:
     req.cookie("locale").map(_.content).getOrElse("en")
 
   private def defaultQuery(company: String): JournalQuery =
-    val ld = java.time.LocalDate.now()
+    val ld     = java.time.LocalDate.now()
     val period = ld.getYear * 100 + ld.getMonthValue
     JournalQuery(
       account    = "",
@@ -28,24 +28,23 @@ object JournalCombinedPage:
     )
 
   /**
-   * Builds the fragment:
-   *   - formHtml → query bar (+ optional balances subgrid)  → goes into the form card
-   *   - listHtml → journal list wrapped in #journal-list-placeholder → list card
+   * Builds the page fragment:
+   *   - formHtml  → query bar (+ optional balances subgrid)
+   *   - listHtml  → HtmxTable (JournalListView.render), wrapped in #journal-list-placeholder
    *
-   * The journal list is rendered separately from `JournalFormView` and passed
-   * to `Html.getX` as `listHtml`, so `.htmx-page-wrapper` (flex-column) stacks
-   * the form card and the list card vertically.
+   * All fragments are concatenated RAW — do not use Html.getX / Html.esc here,
+   * otherwise the grid markup is shown as text.
    */
   private def buildBody(company: String, lang: String, query: JournalQuery)
   : ZIO[Repos, RepositoryError, String] =
-    for {
+    for
       accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
       journals <- JournalQueryService.query(query.copy(company = company))
-    } yield I18n.withLocale(lang) {
+    yield I18n.withLocale(lang) {
       val formHtml = JournalFormView.render(
         query    = query.copy(company = company),
         accounts = accs,
-        balances = Nil,
+        journals = Nil,
         title    = I18n.t("journal")
       )
 
@@ -55,13 +54,13 @@ object JournalCombinedPage:
         query        = "",
         filterValues = Map.empty
       )
-
+      val marker = "ZZZ-NEW-BUILD-1"
       val listHtml =
-        s"""<div id="journal-list-placeholder">
-           |  $journalGrid
-           |</div>""".stripMargin
+        s"""<div id="journal-list-placeholder" class="htmx-table-wrapper">$journalGrid</div>"""
 
-      Html.getX(prefix, -1, company, formHtml, listHtml, "max-w-5xl")
+      s"""<div class="max-w-5xl">$formHtml $listHtml
+         | |<!-- $marker -->
+         |</div>""".stripMargin
     }
 
   private def render(company: String, lang: String)
@@ -69,7 +68,12 @@ object JournalCombinedPage:
     buildBody(company, lang, defaultQuery(company))
       .map(bodyHtml =>
         I18n.withLocale(lang) {
-          HtmxResponse.htmlNoCache(HtmxPage.renderRaw(I18n.t("journal"), bodyHtml))
+          val page = HtmxPage.renderRaw(I18n.t("journal"), bodyHtml)
+          Response(
+            status = Status.Ok,
+            headers = Headers(Header.ContentType(MediaType.text.html)),
+            body = Body.fromString(page)
+          )
         })
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 
@@ -78,7 +82,11 @@ object JournalCombinedPage:
     buildBody(company, lang, defaultQuery(company))
       .map(bodyHtml =>
         I18n.withLocale(lang) {
-          HtmxResponse.htmlNoCache(bodyHtml)
+          Response(
+            status = Status.Ok,
+            headers = Headers(Header.ContentType(MediaType.text.html)),
+            body = Body.fromString(bodyHtml)
+          )
         })
       .catchAll(err => ZIO.succeed(HtmxResponse.errorHtml(err.toString)))
 

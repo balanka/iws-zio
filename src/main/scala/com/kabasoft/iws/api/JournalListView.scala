@@ -41,7 +41,7 @@ object JournalListView:
         Option(j.credit).map(_.toString).getOrElse(""),
         j.text
       ),
-      cellClasses  = _ => List("num-cell", "num-cell", "", "", "", "", "", "num-cell", "num-cell", "num-cell", ""),
+      cellClasses  = _ => List("num-cell", "num-cell", "", "", "", "", "num-cell",  "num-cell", "num-cell", "num-cell", ""),
       detailUrl    = j => s"/html/journal/${j.id}/${j.modelid}/${j.company}",
       query        = query,
       filterValues = filterValues,

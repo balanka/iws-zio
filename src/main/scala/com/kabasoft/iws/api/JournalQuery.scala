@@ -3,7 +3,7 @@ package com.kabasoft.iws.api
 import java.time.Instant
 
 final case class JournalQuery(
-                               account:    String  = "",   // "" means all accounts
+                               account:    String  = "",
                                fromPeriod: Int     = -1,
                                toPeriod:   Int     = -1,
                                modelid:    Int     = -1,
