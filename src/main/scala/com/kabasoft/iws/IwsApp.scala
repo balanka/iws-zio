@@ -38,7 +38,7 @@ import com.kabasoft.iws.api.ApartmentEndpoint.apartmentRoutes
 import com.kabasoft.iws.api.RoomEndpoint.roomRoutes
 import com.kabasoft.iws.api.RealEstateEndpoint.realEstateRoutes
 import com.kabasoft.iws.api.FloorEndpoint.floorRoutes
-import com.kabasoft.iws.api.{JournalCombinedPage, JournalHtmlEndpoint, LocaleMiddleware}
+import com.kabasoft.iws.api.{PacCombinedPage, JournalCombinedPage, JournalHtmlEndpoint, LocaleMiddleware}
 import com.kabasoft.iws.api.VatEndpoint.vatRoutes
 import com.kabasoft.iws.repository.*
 import com.kabasoft.iws.service.*
@@ -58,7 +58,7 @@ import com.kabasoft.iws.api.{AccountCombinedPage, AccountHtmlEndpoint, AccountPa
   , FinancialsCombinedPage, FinancialsHtmlEndpoint, FmoduleCombinedPage, FmoduleHtmlEndpoint, FormLists
   , MasterfileCombinedPage, MasterfileHtmlEndpoint, PartnerHtmlEndpoint, PartnerPage, PermissionCombinedPage
   , PermissionHtmlEndpoint, StoreCombinedPage, StoreHtmlEndpoint, TransactionCombinedPage, TransactionHtmlEndpoint
-  , UserCombinedPage, UserHtmlEndpoint, VatCombinedPage, VatHtmlEndpoint}
+  , UserCombinedPage, UserHtmlEndpoint, VatCombinedPage, PacHtmxEndpoint, VatHtmlEndpoint}
 object IwsApp extends ZIOAppDefault {
   
   implicit val clock: Clock = Clock.systemUTC
@@ -122,6 +122,7 @@ object IwsApp extends ZIOAppDefault {
           ++ TransactionHtmlEndpoint.routes ++ TransactionCombinedPage.routes
           ++ FinancialsHtmlEndpoint.routes ++  FinancialsCombinedPage.routes
           ++ JournalCombinedPage.routes ++ JournalHtmlEndpoint.routes
+          ++ PacCombinedPage.routes ++ PacHtmxEndpoint.routes
             // ── masterfile wildcard LAST ──
             ++ MasterfileHtmlEndpoint.routes  ++ MasterfileCombinedPage.routes
           //++ I18HtmlEndpoint.routes

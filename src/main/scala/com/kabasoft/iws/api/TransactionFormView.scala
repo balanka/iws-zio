@@ -280,7 +280,7 @@ object TransactionFormView:
         )}
            |<label class="field-label" for="$formId-posted">${I18n.t("posted")}</label>
            |<span class="posted-cell">
-           |  <input id="$formId-posted" name="posted" type="checkbox" class="field-checkbox"
+           |  <input id="$formId-posted" name="posted" disabled type="checkbox" class="field-checkbox"
            |         ${if t.posted then "checked" else ""} />
            |</span>
            |<label class="field-label print-foot-daisy-label" for="$formId-text">${I18n.t("text")}</label>

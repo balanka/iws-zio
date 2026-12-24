@@ -1605,4 +1605,5 @@ object HtmxCss:
       |     text-overflow: ellipsis;
       |     box-sizing: border-box;
       |   }
+      |   .pac-page-body { width: 100%; max-width: none; margin: 0; padding: 0; }
       |""".stripMargin
