@@ -38,7 +38,7 @@ import com.kabasoft.iws.api.ApartmentEndpoint.apartmentRoutes
 import com.kabasoft.iws.api.RoomEndpoint.roomRoutes
 import com.kabasoft.iws.api.RealEstateEndpoint.realEstateRoutes
 import com.kabasoft.iws.api.FloorEndpoint.floorRoutes
-import com.kabasoft.iws.api.{PacCombinedPage, JournalCombinedPage, JournalHtmlEndpoint, LocaleMiddleware}
+import com.kabasoft.iws.api.{PacCombinedPage, JournalCombinedPage, JournalHtmxEndpoint, LocaleMiddleware}
 import com.kabasoft.iws.api.VatEndpoint.vatRoutes
 import com.kabasoft.iws.repository.*
 import com.kabasoft.iws.service.*
@@ -121,7 +121,7 @@ object IwsApp extends ZIOAppDefault {
           ++ FmoduleCombinedPage.routes ++ FmoduleHtmlEndpoint.routes
           ++ TransactionHtmlEndpoint.routes ++ TransactionCombinedPage.routes
           ++ FinancialsHtmlEndpoint.routes ++  FinancialsCombinedPage.routes
-          ++ JournalCombinedPage.routes ++ JournalHtmlEndpoint.routes
+          ++ JournalCombinedPage.routes ++ JournalHtmxEndpoint.routes
           ++ PacCombinedPage.routes ++ PacHtmxEndpoint.routes
             // ── masterfile wildcard LAST ──
             ++ MasterfileHtmlEndpoint.routes  ++ MasterfileCombinedPage.routes
