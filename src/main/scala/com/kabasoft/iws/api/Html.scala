@@ -28,7 +28,7 @@ object Html:
        |
        |    <div id="$prefix-list-card" class="daisy-card bg-base-100 shadow-sm">
        |      <div class="daisy-card-body compact">
-       |        <div class="daisy-card-content">$listHtml</div>
+       |        <div class="daisy-card-content ${prefix}-list-page">$listHtml</div>
        |      </div>
        |    </div>
        |

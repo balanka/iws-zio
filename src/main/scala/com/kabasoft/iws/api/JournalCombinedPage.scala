@@ -45,12 +45,17 @@ object JournalCombinedPage:
   : ZIO[Repos, RepositoryError, String] =
     for
       accs     <- AccountRepository.all((ModelId.ACCOUNT.modelid, company))
-      journals <- JournalQueryHelper.query(q)
+      journals <- JournalQueryService.query(q)
     yield I18n.withLocale(lang) {
-      val formHtml = JournalFormView.render(
-        query    = q.copy(company = company),
-        accounts = accs,
-        baseUrl  = "/html/journal-list"
+      val formHtml = JournalToolbar.render(
+        formId     = "journal-query",
+        baseUrl    = "/html/journal-list",
+        target     = "#journal-list-placeholder",
+        company    = company,
+        account    = q.account,
+        fromPeriod = q.fromPeriod,
+        toPeriod   = q.toPeriod,
+        accounts   = accs
       )
 
       val gridHtml = JournalListView.render(
@@ -63,9 +68,25 @@ object JournalCombinedPage:
       val listHtml =
         s"""<div id="journal-list-placeholder" class="htmx-table-wrapper">$gridHtml</div>"""
 
-      s"""<div class="pac-page-body">$formHtml $listHtml</div>"""
+      s"""<div class="journal-page-body journal-list-page">$formHtml $listHtml</div>"""
     }
 
+//    /** Server-rendered query bar + Fetch button for the Journal list page. */
+//  def render(
+//                query: JournalQuery,
+//                accounts: List[Account],
+//                baseUrl: String = "/html/journal-list"
+//              ): String =
+//      JournalToolbar.render(
+//        formId = "journal-query",
+//        baseUrl = baseUrl,
+//        target = "#journal-list-placeholder",
+//        company = query.company,
+//        account = query.account,
+//        fromPeriod = query.fromPeriod,
+//        toPeriod = query.toPeriod,
+//        accounts = accounts
+//      )
   private val pageGet: Route[Repos, Response] =
     Method.GET / "journal-combined-htmx" / string("company") ->
       handler { (company: String, req: Request) =>

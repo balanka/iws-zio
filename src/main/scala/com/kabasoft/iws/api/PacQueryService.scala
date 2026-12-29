@@ -30,4 +30,4 @@ object PacQueryService:
             else PacService.getBalance4Parent(acc, q.fromPeriod, q.toPeriod, q.company)
         yield rows.toList
       else
-        PacService.getBalance4Parent("", q.fromPeriod, q.toPeriod, q.company).map(_.toList)
+        PacRepository.findBalance4Period(q.fromPeriod, q.toPeriod, q.company).map(_.toList)

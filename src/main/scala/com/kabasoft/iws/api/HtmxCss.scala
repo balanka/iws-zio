@@ -29,12 +29,13 @@ object HtmxCss:
       |      --wrapper-pad:       0.75rem;
       |      --subgrid-max-height: 620px;
       |      --subgrid-head-height: 22px;
+      |      --subgrid-foot-height: 26px;
       |      --ts-control-height:      16px;
       |      --ts-item-line-height:    14px;
       |      --ts-option-line-height:  14px;
       |      --ts-option-padding-y:    1px;
       |      --ts-max-height:          440px;
-      |
+      |      --table-scroll-max: calc(100vh - 260px);      /* global default calc(100vh - 800px); */
       |    }
       |
       |    html[data-density="xdense"] {
@@ -57,6 +58,7 @@ object HtmxCss:
       |      --wrapper-spacing:   0.25rem;
       |      --wrapper-pad:       0.5rem;
       |      --subgrid-max-height: 240px;
+      |      --subgrid-foot-height: 26px;
       |    }
       |
       |    html[data-density="normal"] {
@@ -102,6 +104,11 @@ object HtmxCss:
       |      --wrapper-pad:       1.5rem;
       |      --subgrid-max-height: 480px;
       |    }
+      |
+      |   .pac-list-page       { --table-scroll-max: calc(100vh - 120px); }
+      |   .journal-list-page   { --table-scroll-max: calc(100vh - 260px); }
+      |   .article-list-page   { --table-scroll-max: calc(100vh - 260px); }
+      |   .vat-list-page       { --table-scroll-max: calc(100vh - 260px); }
       |
       |    /* Page wrapper */
       |    .htmx-page-wrapper {
@@ -467,6 +474,8 @@ object HtmxCss:
       |      border-top: 1.5px solid #d0d0d0;
       |      vertical-align: middle;
       |      white-space: nowrap;
+      |                /* was var(--table-cell-pad) = 2px 6px  padding: 5px 6px;*/
+      |     min-height: 26px;          /* row at least 26px */
       |    }
       |    .htmx-subgrid tfoot .subgrid-foot-row > td.num {
       |      text-align: right;
@@ -716,10 +725,18 @@ object HtmxCss:
       |    .transaction-form .htmx-subgrid tfoot .subgrid-foot-row > td {
       |      background: #f6f1fd;
       |      border-top-color: #cdb8ec;
+      |      padding: 5px 6px;
+      |      height: 22px;
+      |      min-height: 20px;
+      |      line-height: 20px;
       |    }
       |    .financials-form .htmx-subgrid tfoot .subgrid-foot-row > td {
       |      background: #fef8ec;
       |      border-top-color: #f0d3a0;
+      |      padding: 5px 6px;
+      |      height: 22px;
+      |      min-height: 20px;
+      |      line-height: 20px;
       |    }
       |
       |    .form-subgrid {
@@ -1606,4 +1623,97 @@ object HtmxCss:
       |     box-sizing: border-box;
       |   }
       |   .pac-page-body { width: 100%; max-width: none; margin: 0; padding: 0; }
+      |
+      |   tfoot.pac-summary-foot tr.pac-sum-row > td {
+      |     font-weight: 600;
+      |     background: #f6f1fd;
+      |     border-top: 1.5px solid #cdb8ec;
+      |     padding: 2px 6px;
+      |     white-space: nowrap;
+      |     vertical-align: middle;
+      |   }
+      |   tfoot.pac-summary-foot tr.pac-sum-row > td.num-cell {
+      |     text-align: right;
+      |     font-variant-numeric: tabular-nums;
+      |   }
+      |   tfoot.pac-summary-foot tr.pac-sum-row > td.pac-sum-label {
+      |     text-align: right;
+      |     font-weight: 700;
+      |     color: #4a2b7a;
+      |   }
+      |   table.daisy-table.htmx-table-fixed,
+      |   table.htmx-daisy-table { table-layout: fixed; }
+      |
+      |   /* Summary row inside <tbody> (last row) */
+      |   tr.pac-sum-row > td {
+      |     font-weight: 600;
+      |     background: #f6f1fd;
+      |     border-top: 1.5px solid #cdb8ec;
+      |     padding: 2px 6px;
+      |     white-space: nowrap;
+      |     vertical-align: middle;
+      |     position: sticky;
+      |     bottom: 0;                 /* sticks to the bottom of the scroll container, if you like */
+      |     z-index: 1;
+      |   }
+      |   tr.pac-sum-row > td.num-cell {
+      |     text-align: right;
+      |     font-variant-numeric: tabular-nums;
+      |   }
+      |   tr.pac-sum-row > td.pac-sum-label {
+      |     text-align: right;
+      |     font-weight: 700;
+      |     color: #4a2b7a;
+      |   }
+      |   table.daisy-table tbody > tr.pac-sum-row:hover > td {
+      |     background: #f6f1fd !important;
+      |   }
+      |
+      |
+      |   /* PAC summary row — sticky, bold, tinted */
+      |   table.daisy-table tbody > tr.pac-sum-row > td {
+      |     font-weight: 700;
+      |     background: #f6f1fd;
+      |     border-top: 1.5px solid #cdb8ec;
+      |     padding: 2px 6px;
+      |     white-space: nowrap;
+      |     vertical-align: middle;
+      |     position: sticky;
+      |     bottom: 0;
+      |     z-index: 2;
+      |   }
+      |   table.daisy-table tbody > tr.pac-sum-row > td.num-cell {
+      |     text-align: right;
+      |     font-variant-numeric: tabular-nums;
+      |   }
+      |   table.daisy-table tbody > tr.pac-sum-row > td.pac-sum-label {
+      |     text-align: right;
+      |     color: #4a2b7a;
+      |   }
+      |   table.daisy-table tbody > tr.pac-sum-row:nth-child(even) > td,
+      |   table.daisy-table tbody > tr.pac-sum-row:nth-child(odd)  > td,
+      |   table.daisy-table tbody > tr.pac-sum-row:hover > td {
+      |     background: #f6f1fd !important;
+      |   }
+      |
+      |  /* List height — driven by --table-scroll-max (per page class or :root default) */
+      |   .daisy-table-scroll {
+      |     max-height: var(--table-scroll-max) !important;
+      |     overflow-y: auto;
+      |   }
+      |
+      |   /* Transaction / Financials: tighter gap between the header section and the subgrid header */
+      |   .transaction-form .collapsible-section,
+      |   .financials-form .collapsible-section {
+      |     border-bottom: none;
+      |     margin-bottom: 0;
+      |   }
+      |   .transaction-form .collapsible-content,
+      |   .financials-form .collapsible-content {
+      |      padding-bottom: 0;
+      |   }
+      |   .transaction-form .subgrid-block .htmx-subgrid,
+      |   .financials-form .subgrid-block .htmx-subgrid {
+      |     border-top: none;
+      |   }
       |""".stripMargin

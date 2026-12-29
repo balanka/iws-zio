@@ -13,34 +13,19 @@ object FinancialsFormView:
 
     List(
       HtmxSubGrid.Column("id",           I18n.t("id"),           "w-16",  printHidden = true, hidden = true),
-      HtmxSubGrid.Column("account",      I18n.t("account"),      "w-40",
-        kind       = HtmxSubGrid.CellKind.Select,
-        options    = accountOptions,
-        optionData = accountOptionData,
-        resizable  = true),
-      HtmxSubGrid.Column("accountName",  I18n.t("account.name"), "w-40",
-        kind   = HtmxSubGrid.CellKind.Text,
-        hidden = true),
-      HtmxSubGrid.Column("side",         I18n.t("side"),         "w-40",
-        kind    = HtmxSubGrid.CellKind.Select,
-        options = List("false" -> "Debit", "true" -> "Credit"),
-        hidden  = true),
-      HtmxSubGrid.Column("oaccount",     I18n.t("oaccount"),     "w-40",
-        kind       = HtmxSubGrid.CellKind.Select,
-        options    = accountOptions,
-        optionData = accountOptionData,
-        resizable  = true),
-      HtmxSubGrid.Column("oaccountName", I18n.t("oaccount.name"), "w-40",
-        kind   = HtmxSubGrid.CellKind.Text,
-        hidden = true),
-      HtmxSubGrid.Column("amount",       I18n.t("amount"),       "num w-24",
-        kind      = HtmxSubGrid.CellKind.Money,
+      HtmxSubGrid.Column("account",      I18n.t("account"),      "w-40", kind       = HtmxSubGrid.CellKind.Select,
+        options    = accountOptions, optionData = accountOptionData, resizable  = true),
+      HtmxSubGrid.Column("accountName",  I18n.t("account.name"), "w-40", kind = HtmxSubGrid.CellKind.Text, hidden = true),
+      HtmxSubGrid.Column("side",         I18n.t("side"), "w-40", kind = HtmxSubGrid.CellKind.Select,
+        options = List("false" -> "Debit", "true" -> "Credit"), hidden  = true),
+      HtmxSubGrid.Column("oaccount",     I18n.t("oaccount"),     "w-40", kind       = HtmxSubGrid.CellKind.Select,
+        options    = accountOptions, optionData = accountOptionData, resizable  = true),
+      HtmxSubGrid.Column("oaccountName", I18n.t("oaccount.name"), "w-40", kind   = HtmxSubGrid.CellKind.Text, hidden = true),
+      HtmxSubGrid.Column("amount",       I18n.t("amount"),       "num w-24", kind      = HtmxSubGrid.CellKind.Money,
         resizable = true),
-      HtmxSubGrid.Column("duedate",      I18n.t("duedate"),      "w-32",
-        kind      = HtmxSubGrid.CellKind.Date,
+      HtmxSubGrid.Column("duedate",      I18n.t("duedate"),      "w-32", kind      = HtmxSubGrid.CellKind.Date,
         resizable = true, printHidden = true),
-      HtmxSubGrid.Column("text",         I18n.t("text"),         "w-100",
-        resizable = true)
+      HtmxSubGrid.Column("text",         I18n.t("text"),         "w-100", resizable = true)
     )
 
   private def lineRows(t: FinancialsTransaction): List[HtmxSubGrid.Row] =
@@ -178,7 +163,7 @@ object FinancialsFormView:
           //height     = "16px",
           fontSize   = "11px",
           dropdownZ  = "9000",
-          disabled   = t.posted,
+          disabled   = false,
           extraClass = "combo-field"
         )}
            |${HtmxFields.numberRowA(I18n.t("oid"), s"$formId-id", "oid", t.id.toString, width = "30%", readonly = t.posted)}

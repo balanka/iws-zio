@@ -49,8 +49,16 @@ object PacCombinedPage:
         rows <- PacQueryService.query(q)
       //yield I18n.withLocale(lang) {
       yield {
-        val formHtml = PacFormView.render(query = q, accounts = accs, baseUrl = "/html/pac-list")
-
+        val formHtml = JournalToolbar.render(
+          formId     = "pac-query",
+          baseUrl    = "/html/pac-list",
+          target     = "#pac-list-placeholder",
+          company    = company,
+          account    = q.account,
+          fromPeriod = q.fromPeriod,
+          toPeriod   = q.toPeriod,
+          accounts   = accs
+        )
         val gridHtml = PacListView.render(
           page = HtmxTable.Page(rows.take(20), 0, 20, rows.size.toLong),
           company = company,
@@ -61,14 +69,14 @@ object PacCombinedPage:
         val listHtml =
           s"""<div id="pac-list-placeholder" class="htmx-table-wrapper">$gridHtml</div>"""
 
-        s"""<div class="pac-page-body">$formHtml $listHtml</div>"""
+        s"""<div class="pac-page-body pac-list-page">$formHtml $listHtml</div>"""
       }
     }
   /** Public render used by the endpoint (fragment). */
   def render(q: PacQuery, company: String, lang: String = "en")
   : ZIO[Repos, RepositoryError, String] =
     buildBody(company, lang, q)
-
+  
   private val pageGet: Route[Repos, Response] =
     Method.GET / "pac-combined-htmx" / string("company") ->
       handler { (company: String, req: Request) =>

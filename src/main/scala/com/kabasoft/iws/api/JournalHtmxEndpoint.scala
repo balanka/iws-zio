@@ -9,8 +9,7 @@ object JournalHtmxEndpoint:
 
   type Repos = JournalRepository & AccountRepository
 
-  private def intOrNeg(s: Option[String]): Int =
-    s.flatMap(_.toIntOption).getOrElse(-1)
+  private def intOrNeg(s: Option[String]): Int = s.flatMap(_.toIntOption).getOrElse(-1)
 
   private def queryOf(req: Request, company: String): JournalQuery =
     JournalQuery(
@@ -37,17 +36,38 @@ object JournalHtmxEndpoint:
       headers = Headers(Header.ContentType(MediaType.text.html)),
       body    = Body.fromString(body)
     )
+  private def sortRows(rows: List[Journal], sort: List[(String, String)]): List[Journal] =
+    sort.foldRight(rows) { case ((key, dir), acc) =>
+      val ordered = key match
+        case "id" => acc.sortBy(_.id)
+        case "transid" => acc.sortBy(_.transid)
+        case "oid" => acc.sortBy(_.oid)
+        case "account" => acc.sortBy(_.account)
+        case "oaccount" => acc.sortBy(_.oaccount)
+        case "transdate" => acc.sortBy(_.transdate)
+        case "period" => acc.sortBy(_.period)
+        case "amount" => acc.sortBy(_.amount)
+        case "idebit" => acc.sortBy(_.idebit)
+        case "icredit" => acc.sortBy(_.icredit)
+        case "debit" => acc.sortBy(_.debit)
+        case "credit" => acc.sortBy(_.credit)
+        case "text" => acc.sortBy(_.text)
+        case _ => acc.sortBy(_.id)
+      if dir == "desc" then ordered.reverse else ordered
+    }
 
   private val listGet: Route[Repos, Response] =
     Method.GET / "html" / "journal-list" / string("company") ->
       handler { (company: String, req: Request) =>
         val q = effectiveQuery(req, company)
+        val sort = HtmxTable.Page.parseSort(req.queryParam("sort").getOrElse("id:asc"))
         (for
-          rows <- JournalQueryHelper.query(q)
-          grid  = JournalListView.render(
-            page         = HtmxTable.Page(rows.take(20), 0, 20, rows.size.toLong),
-            company      = company,
-            query        = "",
+          rows <- JournalQueryService.query(q)
+          sorted = sortRows(rows, sort)
+          grid = JournalListView.render(
+            page = HtmxTable.Page(sorted.take(20), 0, 20, sorted.size.toLong, sort),
+            company = company,
+            query = "",
             filterValues = Map.empty
           )
         yield html(grid))

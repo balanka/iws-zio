@@ -32,45 +32,26 @@ object TransactionFormView:
 
     List(
       HtmxSubGrid.Column("id",          I18n.t("id"),          "w-16",  printHidden = true, hidden = true),
-      HtmxSubGrid.Column("article",     I18n.t("article"),     "w-40",
-        kind       = HtmxSubGrid.CellKind.Select,
-        options    = articleOptions,
-        optionData = articleOptionData,
-        resizable  = true),
+      HtmxSubGrid.Column("article",     I18n.t("article"),     "w-40", kind       = HtmxSubGrid.CellKind.Select,
+        options    = articleOptions, optionData = articleOptionData, resizable  = true),
       HtmxSubGrid.Column("articleName", I18n.t("articleName"), "",
-        kind     = HtmxSubGrid.CellKind.Text,
-        readonly = true,
-        hidden   = true),
+        kind     = HtmxSubGrid.CellKind.Text, readonly = true, hidden   = true),
       HtmxSubGrid.Column("quantity",    I18n.t("quantity"),    "num w-16",
-        kind      = HtmxSubGrid.CellKind.Number,
-        resizable = true),
+        kind      = HtmxSubGrid.CellKind.Number, resizable = true),
       HtmxSubGrid.Column("unit",        I18n.t("unit"),        "w-8",
-        kind     = HtmxSubGrid.CellKind.Text,
-        readonly = true,
-        resizable = true),
+        kind     = HtmxSubGrid.CellKind.Text, readonly = true, resizable = true),
       HtmxSubGrid.Column("price",       I18n.t("price"),       "num w-22",
-        kind      = HtmxSubGrid.CellKind.Money,
-        resizable = true),
-      HtmxSubGrid.Column("amount",      I18n.t("amount"),      "num w-22",
-        kind      = HtmxSubGrid.CellKind.Computed,
-        expr      = "quantity * price",
-        readonly  = true,
-        resizable = true),
-      HtmxSubGrid.Column("vatCode",     I18n.t("vat"),         "w-20",
-        kind       = HtmxSubGrid.CellKind.Select,
-        options    = vats.map(v => v.id -> s"${v.id} ${v.name}"),
-        optionData = vatOptionData,
-        resizable  = true),
+        kind      = HtmxSubGrid.CellKind.Money, resizable = true),
+      HtmxSubGrid.Column("amount",      I18n.t("amount"),      "num w-22", kind      = HtmxSubGrid.CellKind.Computed,
+        expr      = "quantity * price", readonly  = true, resizable = true),
+      HtmxSubGrid.Column("vatCode",     I18n.t("vat"),         "w-20", kind       = HtmxSubGrid.CellKind.Select,
+        options    = vats.map(v => v.id -> s"${v.id} ${v.name}"), optionData = vatOptionData, resizable  = true),
       HtmxSubGrid.Column("vat",         I18n.t("vat.amount"),  "num w-20",
         kind      = HtmxSubGrid.CellKind.Computed,
-        expr      = "quantity * price * vatRate",
-        readonly  = true,
-        resizable = true),
+        expr      = "quantity * price * vatRate", readonly  = true, resizable = true),
       HtmxSubGrid.Column("duedate",     I18n.t("duedate"),     "w-22",
-        kind      = HtmxSubGrid.CellKind.Date,
-        resizable = true, printHidden = true),
-      HtmxSubGrid.Column("text",        I18n.t("text"),        "",
-        resizable = true)
+        kind      = HtmxSubGrid.CellKind.Date, resizable = true, printHidden = true),
+      HtmxSubGrid.Column("text",        I18n.t("text"),        "", resizable = true)
     )
 
   private def lineRows(t: Transaction): List[HtmxSubGrid.Row] =
@@ -144,7 +125,7 @@ object TransactionFormView:
       HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"),
       HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"),
       HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"),
-      HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"),
+      //HtmxSubGrid.FooterCell(1, "", "subgrid-sum-cell"),
       HtmxSubGrid.FooterCell(2, vatSumCell, "num subgrid-sum-cell"),
       HtmxSubGrid.FooterCell(2, totalCell, "num subgrid-sum-cell")
     )
@@ -172,8 +153,7 @@ object TransactionFormView:
 
     val copyFromCell =
       if copyFromOptions.isEmpty then
-        s"""<span></span>
-           |<span></span>""".stripMargin
+        s"""<span></span><span></span>""".stripMargin
       else
         HtmxFields.comboBoxRow(
           labelKey   = "copy.from",
@@ -228,7 +208,7 @@ object TransactionFormView:
           height     = "16px",
           fontSize   = "11px",
           dropdownZ  = "9000",
-          disabled   = t.posted,
+          disabled   = false,
           extraClass = "combo-field"
         )}
            |${HtmxFields.numberRowA(I18n.t("oid"),  s"$formId-oid",  I18n.t("oid"),  t.oid.toString,   width = "30%", readonly = !isCreate)}

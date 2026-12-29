@@ -21,6 +21,7 @@ object HtmxTable:
                      cssClass: String = "",
                      hidden: Boolean = false
                    )
+
   case class Page[A](
                       rows:     List[A],
                       page:     Int,
@@ -53,10 +54,8 @@ object HtmxTable:
 
   private val carryAll: String =
     "closest .htmx-daisy-table-wrapper, " +
-      "[name='modelid'], [name='company'], [name='qaccount'], [name='qfromPeriod'], [name='qtoPeriod']"
-
-//  private val carryAll: String =
-//    "closest .htmx-daisy-table-wrapper, [name='modelid'], [name='company']"
+      "[name='modelid'], [name='company'], [name='qaccount'], [name='qfromPeriod'], [name='qtoPeriod'], " +
+      "[name='qstore'], [name='qarticle']"
 
   private val carryExceptSize: String = carryAll
 
@@ -88,14 +87,14 @@ object HtmxTable:
     val effSelectionKey: String =
       if selectionKey.isEmpty then path else selectionKey
 
-    val frag     = keyFragment(path)
-    val searchId = s"table-search-$frag"
-    val syncSel  = s"closest .htmx-daisy-table-wrapper"
+    val frag      = keyFragment(path)
+    val searchId  = s"table-search-$frag"
+    val syncSel   = s"closest .htmx-daisy-table-wrapper"
     val popoverId = s"col-popover-$frag"
 
-    // Build the column toggles
+    // Column toggles in the gear popover
     val columnToggles = columns.map { c =>
-      val isChecked = if (c.hidden) "" else "checked"
+      val isChecked = if c.hidden then "" else "checked"
       val js = s"document.querySelectorAll('[data-col-key=&quot;${c.key}&quot;]').forEach(el => el.style.display = this.checked ? '' : 'none')"
       s"""<li style="padding: 4px 8px;"><label style="display: flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap;">
          |  <input type="checkbox" $isChecked onchange="$js" style="cursor: pointer;" />
@@ -103,7 +102,6 @@ object HtmxTable:
          |</label></li>""".stripMargin
     }.mkString
 
-    // Gear icon in its own header column
     val settingsHeader =
       s"""<th class="th-settings" style="width: 40px; text-align: center; vertical-align: middle; padding: 0;">
          |  <button type="button" popovertarget="$popoverId" style="cursor: pointer; font-size: 1.1rem; padding: 4px;
@@ -118,7 +116,6 @@ object HtmxTable:
           |</th>""".stripMargin
       else ""
 
-    // Add an empty <th> at the end to match the settings column
     val filterRow =
       if hasFilters then
         val selectEmpty = if selectable then "<th></th>" else ""
@@ -135,8 +132,7 @@ object HtmxTable:
     val bodyRows =
       p.rows
         .map(r =>
-          row(r, columns, rowCells, cellClasses, detailUrl, rowMode,
-            selectable, rowIdFn))
+          row(r, columns, rowCells, cellClasses, detailUrl, rowMode, selectable, rowIdFn))
         .mkString
 
     s"""
@@ -146,23 +142,12 @@ object HtmxTable:
        |    <div style="display: flex; align-items: center; gap: 1rem;">
        |      <input type="hidden" name="sort" value="${esc(p.encodedSort)}" />
        |      <div id="daisy-table-search-wrapper" class="daisy-table-search-wrapper hidden">
-       |        <input type="search"
-       |          id="$searchId"
-       |          class="daisy-input input-xs daisy-input-bordered w-full max-w-xs"
-       |          name="q"
-       |          value="${esc(query)}"
-       |          placeholder="Search…"
-       |          hx-get="$path"
-       |          hx-trigger="input changed delay:300ms, search"
-       |          hx-target="closest .htmx-daisy-table-wrapper"
-       |          hx-swap="outerHTML"
-       |          hx-sync="$syncSel:replace"
-       |          hx-include="$carryAll" />
+       |        <input type="search" … (unchanged) … />
        |      </div>
        |    </div>
        |  </div>
        |
-       |  <div class="daisy-table-scroll" style="max-height: $maxHeight; overflow-y: auto;">
+       |  <div class="daisy-table-scroll" style="max-height: var(--table-scroll-max, calc(100vh - 500px)); overflow-y: auto;">
        |    <table class="$tableCls" data-table-key="$path"
        |           data-selection-key="${esc(effSelectionKey)}">
        |      <thead>
@@ -197,9 +182,9 @@ object HtmxTable:
   private def filterCell(path: String, c: Column, values: Map[String, String]): String =
     val cur   = values.getOrElse(c.key, "")
 
-    val displayStyle = if (c.hidden) "display: none;" else ""
-    val widthStyle = c.width.map(w => s"width:$w;").getOrElse("")
-    val style = s"""style="$widthStyle $displayStyle""""
+    val displayStyle = if c.hidden then "display: none;" else ""
+    val widthStyle   = c.width.map(w => s"width:$w;").getOrElse("")
+    val style        = s"""style="$widthStyle $displayStyle""""
 
     val fid   = s"filter-${keyFragment(path)}-${c.key}"
 
@@ -270,19 +255,24 @@ object HtmxTable:
         if p.sort.length == 1 then s" $glyph"
         else s" ${sortIdx + 1}$glyph"
 
-    val displayStyle = if (c.hidden) "display: none;" else ""
-    val widthStyle = c.width.map(w => s"width:$w;").getOrElse("")
-    val style = s"""style="$widthStyle $displayStyle""""
+    val displayStyle = if c.hidden then "display: none;" else ""
+    val widthStyle   = c.width.map(w => s"width:$w;").getOrElse("")
+    val style        = s"""style="$widthStyle $displayStyle""""
 
     val resiz = if c.resizable then " resizable-th" else ""
     val handle =
       if c.resizable then
         s"""<span class="col-resizer" data-col-key="${esc(c.key)}" title="Drag to resize"></span>"""
       else ""
+
     s"""<th class="th-${esc(c.key)}$resiz" data-col-key="${esc(c.key)}" $style>
-       |  <a class="daisy-table-sort"
+       |  <a class="daisy-table-sort table-sort"
        |     data-sort-key="${esc(c.key)}"
        |     data-table-path="$path"
+       |     hx-get="$path"
+       |     hx-include="closest .htmx-daisy-table-wrapper, [name='qaccount'], [name='qfromPeriod'], [name='qtoPeriod']"
+       |     hx-target="closest .htmx-daisy-table-wrapper"
+       |     hx-swap="outerHTML"
        |     title="Click to sort. Shift+click to add to sort."
        |     style="cursor:pointer;">${esc(c.label)}$arrow</a>
        |  $handle
@@ -306,8 +296,8 @@ object HtmxTable:
       case RowMode.Fetch(target) =>
         s"""hx-get="${detailUrl(r)}" hx-target="$target" hx-swap="outerHTML" style="cursor:pointer;" """
 
-    val id   = rowIdFn(r)
-    val cls  = cellClasses(r)
+    val id     = rowIdFn(r)
+    val cls    = cellClasses(r)
     val dataId = if id.nonEmpty then s"""data-row-id="${esc(id)}" """ else ""
 
     val selectCell =
@@ -325,8 +315,8 @@ object HtmxTable:
         val colCss  = col.map(_.cssClass).getOrElse("")
         val combinedCls = (userCls + " " + colCss).trim
 
-        val isHidden = col.exists(_.hidden)
-        val hideStyle = if (isHidden) """style="display: none;"""" else ""
+        val isHidden  = col.exists(_.hidden)
+        val hideStyle = if isHidden then """style="display: none;"""" else ""
 
         val (cellCls, inner) = col.map(_.kind).getOrElse(ColumnKind.Text) match
           case ColumnKind.Bool =>
@@ -339,7 +329,6 @@ object HtmxTable:
         s"""<td class="$cellCls" data-col-key="${esc(col.map(_.key).getOrElse(""))}" $hideStyle>$inner</td>"""
       }.mkString
 
-    // Append the empty settings cell at the end to match the header
     s"""<tr class="daisy-table-row" $dataId$attrs>
        |  $selectCell$bodyCells<td class="td-settings" style="padding: 0; border: none;"></td>
        |</tr>""".stripMargin

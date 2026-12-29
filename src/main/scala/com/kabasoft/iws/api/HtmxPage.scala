@@ -50,31 +50,33 @@ object HtmxPage:
       |    function encodeSpec(spec) {
       |      return spec.map(function (s) { return s[0] + ':' + s[1]; }).join(',');
       |    }
-      |    document.body.addEventListener('click', function (e) {
-      |      var link = e.target.closest('.table-sort');
-      |      if (!link) return;
-      |      var wrapper = link.closest('.htmx-table-wrapper');
-      |      var hidden = wrapper && wrapper.querySelector('input[name="sort"]');
-      |      var key = link.dataset.sortKey;
-      |      if (!key || !hidden) return;
-      |      var spec = parseSpec(hidden.value);
-      |      var idx = spec.findIndex(function (s) { return s[0] === key; });
-      |      var shift = e.shiftKey;
-      |      if (!shift) {
-      |        if (spec.length === 1 && idx === 0) {
-      |          spec = [[key, spec[0][1] === 'asc' ? 'desc' : 'asc']];
-      |        } else {
-      |          spec = [[key, 'asc']];
-      |        }
-      |      } else {
-      |        if (idx >= 0) {
-      |          spec[idx] = [key, spec[idx][1] === 'asc' ? 'desc' : 'asc'];
-      |        } else {
-      |          spec.push([key, 'asc']);
-      |        }
-      |      }
-      |      hidden.value = encodeSpec(spec);
-      |    }, true);
+      |
+      |   document.body.addEventListener('click', function (e) {
+      |     var link = e.target.closest('.table-sort');
+      |     if (!link) return;
+      |   var wrapper = link.closest('.htmx-daisy-table-wrapper')
+      |             || link.closest('.htmx-table-wrapper');
+      |   var hidden = wrapper && wrapper.querySelector('input[name="sort"]');
+      |   var key = link.dataset.sortKey;
+      |   if (!key || !hidden) return;
+      |   var spec = parseSpec(hidden.value);
+      |   var idx = spec.findIndex(function (s) { return s[0] === key; });
+      |   var shift = e.shiftKey;
+      |   if (!shift) {
+      |     if (spec.length === 1 && idx === 0) {
+      |       spec = [[key, spec[0][1] === 'asc' ? 'desc' : 'asc']];
+      |     } else {
+      |       spec = [[key, 'asc']];
+      |     }
+      |   } else {
+      |    if (idx >= 0) {
+      |      spec[idx] = [key, spec[idx][1] === 'asc' ? 'desc' : 'asc'];
+      |    } else {
+      |      spec.push([key, 'asc']);
+      |    }
+      |    }
+      |     hidden.value = encodeSpec(spec);
+      |   }, true);
       |  })();
       |
       |  /* =====================================================================
