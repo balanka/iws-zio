@@ -105,31 +105,27 @@ object IwsApp extends ZIOAppDefault {
         loginRoutes
         ++ expose
           ++ (
-          BusinessPartnerHtmlEndpoint.routes ++ BusinessPartnerCombinedPage.routes
+          (BusinessPartnerHtmlEndpoint.routes ++ BusinessPartnerCombinedPage.routes
           ++ CompanyHtmlEndpoint.routes ++ CompanyCombinedPage.routes
           ++ PartnerPage.routes ++ PartnerHtmlEndpoint.routes
           ++ AccountPage.routes  ++ AccountHtmlEndpoint.routes++ AccountCombinedPage.routes
           ++ ArticlePage.routes ++ ArticleHtmlEndpoint.routes ++ ArticleCombinedPage.routes
-          ++ VatCombinedPage.routes ++ VatHtmlEndpoint.routes
           ++ ContactCombinedPage.routes ++ ContactHtmlEndpoint.routes
           ++ StoreCombinedPage.routes ++ StoreHtmlEndpoint.routes
           ++ VatCombinedPage.routes ++ VatHtmlEndpoint.routes
-          ++ ContactCombinedPage.routes ++ ContactHtmlEndpoint.routes
           ++ PermissionCombinedPage.routes ++ PermissionHtmlEndpoint.routes
           ++ AssetCombinedPage.routes ++ AssetHtmlEndpoint.routes
           ++ UserCombinedPage.routes ++ UserHtmlEndpoint.routes
-          ++ AssetCombinedPage.routes ++ AssetHtmlEndpoint.routes
           ++ FmoduleCombinedPage.routes ++ FmoduleHtmlEndpoint.routes
           ++ TransactionHtmlEndpoint.routes ++ TransactionCombinedPage.routes
           ++ FinancialsHtmlEndpoint.routes ++  FinancialsCombinedPage.routes
           ++ JournalCombinedPage.routes ++ JournalHtmxEndpoint.routes
-          ++InventoryJournalCombinedPage.routes ++ InventoryJournalHtmxEndpoint.routes
+          ++ InventoryJournalCombinedPage.routes ++ InventoryJournalHtmxEndpoint.routes
           ++ PacCombinedPage.routes ++ PacHtmxEndpoint.routes
             // ── masterfile wildcard LAST ──
-            ++ MasterfileHtmlEndpoint.routes  ++ MasterfileCombinedPage.routes
-          //++ I18HtmlEndpoint.routes
+            ++ MasterfileHtmlEndpoint.routes  ++ MasterfileCombinedPage.routes)@@ bearerAuthWithContext2
           ).@@(LocaleMiddleware.layer)
-          ++ (httpApp @@ bearerAuthWithContext2)
+          ++ (httpApp@@ bearerAuthWithContext2)
         )
         .provide(
           serverLayer,

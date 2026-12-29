@@ -29,6 +29,27 @@ object Utils {
 
   val bearerAuthWithContext2: HandlerAspect[Any, String] =
     HandlerAspect.interceptIncomingHandler(Handler.fromFunctionZIO[Request] { request =>
+      val tokenOpt: Option[String] =
+        request.header(Header.Authorization) match
+          case Some(Header.Authorization.Bearer(t)) => Some(t.value.asString)
+          case _ =>
+            request.cookie("iws_session").map(_.content) // ← the cookie set by login
+
+      tokenOpt match
+        case Some(token) =>
+          ZIO.fromTry(jwtDecode(token, SECRET_KEY))
+            .orElseFail(Response.unauthorized("Invalid or expired token"))
+            .flatMap(claim =>
+              ZIO.fromOption(claim.subject)
+                .orElseFail(Response.unauthorized("Missing subject")))
+            .map(subject => (request, subject))
+        case None =>
+          ZIO.fail(
+            Response.unauthorized
+              .addHeaders(Headers(Header.WWWAuthenticate.Bearer(realm = "Access"))))
+    })
+  val bearerAuthWithContext2OLD: HandlerAspect[Any, String] =
+    HandlerAspect.interceptIncomingHandler(Handler.fromFunctionZIO[Request] { request =>
       request.header(Header.Authorization) match {
         case Some(Header.Authorization.Bearer(token)) =>
           ZIO

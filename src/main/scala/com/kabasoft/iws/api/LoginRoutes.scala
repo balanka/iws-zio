@@ -25,7 +25,7 @@ object LoginRoutes:
       name = "iws_session",
       content = token,
       isHttpOnly = true,
-      isSecure = true,
+      isSecure = false, // ← was true
       sameSite = Some(Cookie.SameSite.Strict),
       path = Some(Path.root),
       maxAge = Some(8.hours)
